@@ -394,7 +394,21 @@ header h1{font:400 30px/1 Bungee,Chivo,sans-serif;color:var(--bone);letter-spaci
 </div></div>
 <p id="help" style="max-width:1200px;margin:6px auto 24px;padding:0 16px;font-size:13px;opacity:.8">Hatched keys are color keys: hold a chord, then press one to add a single note. Computer keys A to K play, W E T Y U are black keys, Up and Down move the wheel, Space toggles Hold. Drag a fader by its lit cap, tap its scale to jump, double click to reset.</p>
 <script>
-{
+window.__cmErrs=[];
+(function(){
+ function emit(n,o){try{var J=window.__JUCE__;if(J&&J.backend)J.backend.emitEvent(n,o)}catch(e){}}
+ function show(m){m=String(m);try{window.__cmErrs.push(m);var b=document.getElementById('cmerr');
+  if(!b){b=document.createElement('div');b.id='cmerr';b.style.cssText='position:fixed;left:0;right:0;top:0;z-index:2147483647;background:#b00020;color:#fff;font:13px/1.4 Menlo,monospace;padding:8px 12px;white-space:pre-wrap;max-height:45vh;overflow:auto';(document.body||document.documentElement).appendChild(b)}
+  b.textContent='Chord Monster panel error. Please send a screenshot of this to Claude.\n\n'+window.__cmErrs.join('\n\n')}catch(e){}
+  emit('jserr',{m:m})}
+ window.__cmShow=show;window.__cmEmit=emit;
+ window.addEventListener('error',function(e){show((e.message||'error')+' at line '+(e.lineno||0)+':'+(e.colno||0)+(e.error&&e.error.stack?'\n'+e.error.stack:''))});
+ window.addEventListener('unhandledrejection',function(e){var r=e.reason;show('promise: '+(r&&(r.stack||r.message)||r))});
+ var J=window.__JUCE__;emit('boot',{ua:navigator.userAgent,w:innerWidth,h:innerHeight,backend:!!(J&&J.backend),init:!!(J&&J.initialisationData&&J.initialisationData.state)});
+})();
+</script>
+<script>
+try{
 const $=i=>document.getElementById(i),R=Math.random,clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 /* ---------- music data ---------- */
 const FL=['C','D\u266d','D','E\u266d','E','F','G\u266d','G','A\u266d','A','B\u266d','B'],SH=['C','C\u266f','D','D\u266f','E','F','F\u266f','G','G\u266f','A','A\u266f','B'];
@@ -741,7 +755,7 @@ const QK='awsedftgyhujkolp',held2=new Set();addEventListener('keydown',e=>{if(e.
  else if(e.key==' '&&e.target.tagName!='BUTTON'){e.preventDefault();hold()}else if(e.target.role!='slider'&&(e.key=='ArrowUp'||e.key=='ArrowDown')){e.preventDefault();spring=0;setWheel(Math.round(wheel*5)/5+(e.key=='ArrowUp'?.2:-.2))}});
 addEventListener('keyup',e=>{const i=QK.indexOf(e.key.toLowerCase());if(i>=0&&e.key.length==1&&held2.delete(i))lift(48+S.oct*12+i);else if(/Arrow(Up|Down)/.test(e.key)&&e.target.role!='slider'&&!S.latch)spring=1});
 function frame(){if(X&&phq.length){while(phq.length&&phq[0][0]<=X.currentTime)phStep=phq.shift()[1];if(phq.length>64)phq.splice(0,phq.length-64)}if(edOpen){const want=pat.on?phStep:-1;if(want!==frame.ph){frame.ph=want;for(const el of $('grid').querySelectorAll('.ph'))el.classList.remove('ph');if(want>=0)$('grid').querySelector(`.sn[data-c="${want}"]`)?.classList.add('ph')}}if(spring){const n=wheel*.72;if(Math.abs(n)<.02){spring=0;setWheel(0)}else setWheel(n)}requestAnimationFrame(frame)}
-function start(d){let o=d&&d.S?d:null;if(PLUG&&INIT){o=INIT;if(!o.S.style)o.S.style='roll'}else if(!o)try{o=JSON.parse(localStorage.getItem('swerve2'))}catch{}if(o?.S){S={...DEF,...o.S};if(!PLUG)S.hold=0;USER=o.USER||{};MINE=o.MINE||{};if(!STYLES[S.style]&&!MINE[S.style])S.style='block';if(PRE[o.preset]||USER[o.preset])preset=o.preset}else S={...DEF,...PRE[preset]};if(PLUG)plugStart(o);fit();ui();keys();extW=PLUG;setWheel(PLUG?(o?.S?.wheel||0):0);extW=0;show();frame();if(PLUG)sync()}
+function start(d){let o=d&&d.S?d:null;if(PLUG&&INIT){o=INIT;if(!o.S.style)o.S.style='roll'}else if(!o)try{o=JSON.parse(localStorage.getItem('swerve2'))}catch{}if(o?.S){S={...DEF,...o.S};if(!PLUG)S.hold=0;USER=o.USER||{};MINE=o.MINE||{};if(!STYLES[S.style]&&!MINE[S.style])S.style='block';if(PRE[o.preset]||USER[o.preset])preset=o.preset}else S={...DEF,...PRE[preset]};const T=(n,f)=>{try{f()}catch(e){window.__cmShow&&__cmShow(n+': '+(e&&e.stack||e))}};if(PLUG)T('plugStart',()=>plugStart(o));T('fit',fit);T('ui',ui);T('keys',keys);T('wheel',()=>{extW=PLUG;setWheel(PLUG?(o?.S?.wheel||0):0);extW=0});T('show',show);T('frame',frame);if(PLUG){T('sync',sync);window.__cmEmit&&__cmEmit('ready',{w:innerWidth,h:innerHeight,errs:(window.__cmErrs||[]).length})}}
 function plugStart(o){document.documentElement.classList.add('plug');$('power').hidden=true;$('size').innerHTML='<option value="0.5">50%</option><option value="0.75">75%</option><option value="1">100%</option><option value="1.25">125%</option>';$('tlab').textContent='Tempo';
  if(o&&o.S)for(const k in o.S)sentS[k]=o.S[k];if(o&&o.styleObj)sentSty=JSON.stringify(o.styleObj);
  JB.addEventListener('disp',d=>{extW=1;if(!grab&&!spring&&Math.abs(d.w-wheel)>.001){wheel=d.w;drawWheel()}zone=d.z;extW=0;
@@ -752,7 +766,7 @@ function plugStart(o){document.documentElement.classList.add('plug');$('power').
  JB.addEventListener('params',o=>{let kk=0;for(const k in o){if(k=='wheel')continue;S[k]=o[k];sentS[k]=o[k];if(k=='key'||k=='scale'||k=='chord')kk=1}if(kk)keys();ui();show()})}
 const H=window.claude?.hot;H?.snapshot?.(()=>({S:{...S,style:S.style=='_edit'?EDIT?.from||'block':S.style},preset,USER,MINE}));H?.ready?H.ready(start):start(H?.data??{});
 window.swerve={get ST(){return ST()},openEd,closeEd,pickStyle,get MINE(){return MINE},get S(){return S},press,lift,setWheel,chordOf,voice,colorOf,isColor,setF,get live(){return live},get E(){return E},get X(){return X},get cur(){return cur},get zone(){return zone},colors};
-}
+}catch(e){window.__cmShow&&__cmShow('startup: '+(e&&e.stack||e))}
 </script>
 </body>
 </html>

@@ -26,6 +26,8 @@ private:
 
     ChordMonsterProcessor& proc;
     juce::String lastDisp;
+    bool jsReady = false, probed = false;
+    int ticks = 0;
     std::unique_ptr<Browser> web;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (ChordMonsterEditor)
