@@ -1,9 +1,12 @@
 cmake_minimum_required(VERSION 3.22)
+
+# Must come before project(), or CMake ignores it and the plug-in
+# only loads on the macOS version it was built on.
+set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "Oldest macOS supported")
 project(ChordMonster VERSION 0.1.0)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
-set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "Oldest macOS supported")
 
 # JUCE is downloaded at configure time unless a local copy is given with -DJUCE_DIR=...
 if(JUCE_DIR)
