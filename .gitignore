@@ -1,0 +1,4 @@
+build/
+renders/
+.DS_Store
+*.swp

@@ -1,0 +1,110 @@
+name: Build Chord Monster
+
+# Builds the Audio Unit (for Logic), VST3 and standalone app on a Mac,
+# checks them with Apple's auval and with pluginval, and packages a zip.
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  macos:
+    runs-on: macos-15
+    timeout-minutes: 60
+    env:
+      HAS_CERT: ${{ secrets.MACOS_CERT_P12 != '' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure
+        run: >
+          cmake -B build -G "Unix Makefiles"
+          -DCMAKE_BUILD_TYPE=Release
+          -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"
+          -DCM_BUILD_TESTS=ON
+
+      - name: Build plug-ins
+        run: cmake --build build --config Release --parallel 4 --target ChordMonster_AU ChordMonster_VST3 ChordMonster_Standalone RenderTest
+
+      - name: Render test
+        run: ./build/RenderTest_artefacts/Release/RenderTest renders
+
+      - name: Sign for local use (ad hoc)
+        run: |
+          A=build/ChordMonster_artefacts/Release
+          codesign --force --deep --sign - "$A/AU/Chord Monster.component"
+          codesign --force --deep --sign - "$A/VST3/Chord Monster.vst3"
+          codesign --force --deep --sign - "$A/Standalone/Chord Monster.app"
+
+      # Optional: once you have an Apple Developer account, add these repository secrets
+      # and the build is signed and notarized, so it installs without the Terminal step.
+      - name: Sign and notarize (Developer ID)
+        if: env.HAS_CERT == 'true'
+        env:
+          MACOS_CERT_P12: ${{ secrets.MACOS_CERT_P12 }}
+          MACOS_CERT_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD }}
+          MACOS_SIGN_IDENTITY: ${{ secrets.MACOS_SIGN_IDENTITY }}
+          NOTARY_APPLE_ID: ${{ secrets.NOTARY_APPLE_ID }}
+          NOTARY_TEAM_ID: ${{ secrets.NOTARY_TEAM_ID }}
+          NOTARY_PASSWORD: ${{ secrets.NOTARY_PASSWORD }}
+        run: |
+          echo "$MACOS_CERT_P12" | base64 --decode > cert.p12
+          security create-keychain -p ci build.keychain
+          security default-keychain -s build.keychain
+          security unlock-keychain -p ci build.keychain
+          security import cert.p12 -k build.keychain -P "$MACOS_CERT_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k ci build.keychain
+          A=build/ChordMonster_artefacts/Release
+          for B in "$A/AU/Chord Monster.component" "$A/VST3/Chord Monster.vst3" "$A/Standalone/Chord Monster.app"; do
+            codesign --force --deep --timestamp --options runtime --sign "$MACOS_SIGN_IDENTITY" "$B"
+            ditto -c -k --keepParent "$B" notarize.zip
+            xcrun notarytool submit notarize.zip --apple-id "$NOTARY_APPLE_ID" --team-id "$NOTARY_TEAM_ID" --password "$NOTARY_PASSWORD" --wait
+            xcrun stapler staple "$B"
+          done
+
+      - name: Validate with auval
+        run: |
+          mkdir -p ~/Library/Audio/Plug-Ins/Components
+          cp -R "build/ChordMonster_artefacts/Release/AU/Chord Monster.component" ~/Library/Audio/Plug-Ins/Components/
+          killall -9 AudioComponentRegistrar || true
+          sleep 2
+          auval -a | grep -i "chord monster" || true
+          auval -strict -v aumu Chmo Elil
+
+      - name: Validate with pluginval
+        run: |
+          curl -sSL -o pluginval.zip https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_macOS.zip
+          unzip -q pluginval.zip
+          ./pluginval.app/Contents/MacOS/pluginval --strictness-level 8 --validate-in-process --skip-gui-tests \
+            "build/ChordMonster_artefacts/Release/VST3/Chord Monster.vst3"
+
+      - name: Package
+        run: |
+          A=build/ChordMonster_artefacts/Release
+          mkdir -p dist/ChordMonster
+          cp -R "$A/AU/Chord Monster.component" "$A/VST3/Chord Monster.vst3" "$A/Standalone/Chord Monster.app" dist/ChordMonster/
+          cp INSTALL.txt dist/ChordMonster/
+          cd dist && ditto -c -k --keepParent ChordMonster ChordMonster-macOS.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ChordMonster-macOS
+          path: dist/ChordMonster-macOS.zip
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: render-test-audio
+          path: renders/*.wav
+          if-no-files-found: ignore
+
+      - name: Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/ChordMonster-macOS.zip

@@ -1,0 +1,18 @@
+Chord Monster by Eli Lie Labs, installing on a Mac
+
+1. Quit Logic Pro.
+
+2. Copy the plug-ins into place (Finder: Go > Go to Folder):
+   Chord Monster.component  ->  ~/Library/Audio/Plug-Ins/Components
+   Chord Monster.vst3       ->  ~/Library/Audio/Plug-Ins/VST3   (only for other DAWs)
+   Chord Monster.app        ->  /Applications                   (optional standalone)
+
+3. This test build is not signed by Apple yet, so macOS blocks it until you clear
+   the download flag. Open Terminal and paste:
+
+   xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/Components/"Chord Monster.component"
+
+4. Open Logic Pro. If it does not appear, open Logic Pro > Settings > Plug-in Manager,
+   select Chord Monster (Eli Lie Labs) and click Reset & Rescan Selection.
+
+5. Make a Software Instrument track and choose AU Instruments > Eli Lie Labs > Chord Monster.

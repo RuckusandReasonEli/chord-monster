@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chord Monster</title>
+<meta name="claude:search" content="Chord Monster by Eli Lie Labs: a playable chord synthesizer that looks like a circuit-bent mash-up of an old Juno and an old Casio, with a battered silver case, black panel, red LEDs, a green LCD, loose wires, alligator clips and worn punk, skate and anime stickers. Pick a key and scale, press one key for a full chord, push the wheel for brighter or darker voicings, and choose human or glitchy playing styles.">
+<style>@font-face{font-family:Chivo;font-style:normal;font-weight:400;font-display:block;src:url(chivo-latin-400-normal.woff2) format('woff2')}@font-face{font-family:Chivo;font-style:normal;font-weight:600;font-display:block;src:url(chivo-latin-600-normal.woff2) format('woff2')}@font-face{font-family:Chivo;font-style:normal;font-weight:700;font-display:block;src:url(chivo-latin-700-normal.woff2) format('woff2')}@font-face{font-family:Chivo;font-style:normal;font-weight:900;font-display:block;src:url(chivo-latin-900-normal.woff2) format('woff2')}@font-face{font-family:Bungee;font-style:normal;font-weight:400;font-display:block;src:url(bungee-latin-400-normal.woff2) format('woff2')}@font-face{font-family:VT323;font-style:normal;font-weight:400;font-display:block;src:url(vt323-latin-400-normal.woff2) format('woff2')}</style>
+<style>
+:root{color-scheme:dark;--bg:#1e2124;--deep:#0c0e10;--line:#4c5256;--bone:#efe9dc;--ink:#0b0d0e;--hot:#f0693a;--sea:#3aa6a0;--mus:#e8b53a;--lit:#ff6a4d;--off:#3a2422}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{margin:0;height:100%;background:#16181a;color:var(--bone);font:16px/1.4 Chivo,"Helvetica Neue",Arial,sans-serif;overflow-x:hidden;-webkit-tap-highlight-color:transparent}
+button,select{font-family:inherit;color:var(--bone)}h1,h2,ul,ol,p{margin:0;padding:0}ul,ol{list-style:none}
+:focus-visible{outline:3px solid var(--lit);outline-offset:2px}
+#stage{position:relative;margin:8px auto}
+#case{position:absolute;left:0;top:0;width:1380px;height:826px;border-radius:20px;transform-origin:0 0;background:linear-gradient(#dedbd2,#bdb9ae 60%,#aeaa9f);box-shadow:inset 0 2px 0 #fff8,inset 0 -3px 0 #0003,0 10px 30px #000a}
+#strip{position:absolute;left:388px;right:338px;bottom:14px;display:flex;align-items:center;gap:10px;font:700 12px/16px Chivo,sans-serif;color:#3d3c38;white-space:nowrap}
+#strip i{display:inline-block;width:26px;height:6px;border-radius:1px}
+#win{position:absolute;left:28px;top:28px;width:1324px;height:750px;padding:14px 16px 16px;background:var(--bg);border-radius:6px;box-shadow:inset 0 0 0 2px #000,inset 0 3px 8px #0009;display:flex;flex-direction:column;gap:10px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.led{display:inline-block;flex:none;width:16px;height:7px;border-radius:2px;background:var(--off);box-shadow:inset 0 1px 2px #0008}
+.on>.led,[aria-pressed=true]>.led{background:#ff3b2f;box-shadow:0 0 8px #ff3b2f,0 0 2px #ffd0c8 inset}
+.cap{display:block;flex:none;width:30px;height:22px;border:0;padding:0;border-radius:4px;background:linear-gradient(#fffaf0,#d9cfbb);box-shadow:0 3px 0 #8f8776,0 5px 6px #0007;cursor:pointer;color:var(--ink);font:900 14px/22px Chivo,sans-serif}
+.cap:active,.pad:active .cap{transform:translateY(2px);box-shadow:0 1px 0 #8f8776}
+.plug,.plug body{overflow:hidden}.plug #help{display:none}#stage{will-change:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{height:44px;display:flex;align-items:center;gap:10px}
+header h1{font:400 30px/1 Bungee,Chivo,sans-serif;color:var(--bone);letter-spacing:.5px}
+.rb{display:flex;gap:3px;margin-top:5px}.rb i{width:22px;height:5px;border-radius:1px}
+#grille{flex:1;align-self:stretch;margin:4px 14px;border-radius:6px;background:radial-gradient(circle,#000 0 2.4px,transparent 2.8px) 0 0/9px 9px,#2a2e31;box-shadow:inset 0 1px 3px #000}
+.hb,select{height:36px;min-width:36px;background:var(--deep);border:1.5px solid var(--line);border-radius:4px;font-weight:600;font-size:14px;cursor:pointer;padding:0 10px}
+.hb{display:grid;place-items:center}select{font-size:15px;padding:0 6px}
+.hl{font-size:13px;font-weight:600}.vr{width:1.5px;height:28px;background:var(--line);margin:0 4px}
+#tempo{width:58px;text-align:center;color:var(--lit);font-weight:600;font-size:15px;font-variant-numeric:tabular-nums}
+.row{display:flex;gap:12px}.r1{height:268px}.r2,.r3{height:188px}.r2{gap:0}
+.mod{display:flex;flex-direction:column;border-right:1.5px solid var(--bone);border-bottom:1.5px solid var(--bone)}
+.bar{flex:none;display:flex;align-items:center;gap:8px;height:22px;background:var(--c,var(--hot));color:var(--ink);padding:0 3px 0 8px;white-space:nowrap;overflow:hidden}
+.bar h2{font-size:13px;line-height:22px;font-weight:900}
+.in{flex:1;display:flex;padding:8px 2px 0;min-height:0}
+.part{flex:var(--g) 1 0;display:flex;justify-content:center}
+.sel{display:flex;flex-direction:column;align-items:center;gap:6px}
+.sel ul{display:grid;gap:4px}
+.sel li{display:flex;align-items:center;gap:6px;font-size:13px;line-height:15px;white-space:nowrap;cursor:pointer}
+.sel li.on{font-weight:600}.sel.dim{opacity:.45}
+.sl{font-size:13px;font-weight:600;white-space:nowrap}.hd{font-size:13px;font-weight:700;margin-bottom:6px}
+.pad{background:none;border:0;padding:0;width:50px;display:flex;flex-direction:column;align-items:center;gap:5px;font-size:13px;line-height:16px;font-weight:600;cursor:pointer}
+.pad>.led{width:20px;height:8px}.pad>.cap{width:32px;height:26px}
+.pc{display:flex;flex-direction:column;align-items:center;gap:7px}.pc .pad{gap:3px;line-height:14px}.pc .pad>.led{width:18px;height:7px}.pc .pad>.cap{width:30px;height:18px}
+.fd{display:flex;flex-direction:column;align-items:center;cursor:pointer;border-radius:4px}
+.tk{position:relative;width:40px;background:linear-gradient(#060f10,#060f10) 50% 0/5px 100% no-repeat,repeating-linear-gradient(var(--bone) 0 1.5px,transparent 1.5px var(--M)) 4px 13px/32px calc(var(--t) + 2px) no-repeat,repeating-linear-gradient(#f3ead88c 0 1px,transparent 1px var(--m)) 9px 13px/22px calc(var(--t) + 2px) no-repeat}
+.tk i{position:absolute;left:-2px;top:calc((1 - var(--v)) * var(--t) - 9px);width:44px;height:44px;cursor:grab;touch-action:none}
+.tk i::before{content:"";position:absolute;left:10px;top:9px;width:24px;height:26px;border-radius:3px;background:linear-gradient(#081112 0 4px,#2c3a3a 4px 8px,#ff4a30 8px 18px,#2c3a3a 18px 22px,#081112 22px);box-shadow:0 3px 5px #000a,0 0 8px #ff4a3055}
+.fd b{font-size:13px;font-weight:600;margin-top:6px;white-space:nowrap}.fd output{font-size:12px;color:var(--lit);white-space:nowrap;font-variant-numeric:tabular-nums}
+.lcd{background:linear-gradient(170deg,#b5bea5,#99a48b);border:3px solid #050606;box-shadow:inset 0 2px 7px #0007,0 0 0 1px #555;border-radius:5px;color:#1a2214;font-family:VT323,monospace}
+</style>
+<div id="stage"><div id="case"><div id="win">
+<header>
+ <div><div style="display:flex;align-items:baseline;gap:8px"><h1>Chord Monster</h1><span style="font-size:12px;font-weight:700">by Eli Lie Labs</span></div><div class="rb"><i style="background:#d42a20"></i><i style="background:#f0693a"></i><i style="background:#f2c419"></i><i style="background:#3aa64a"></i><i style="background:#2c7fe0"></i><span style="font:700 11px/6px Chivo,sans-serif;margin-left:6px;opacity:.8">CM-1 polyphonic chord synthesizer</span></div></div>
+ <div id="grille"></div>
+ <span class="hl">Preset</span>
+ <button class="hb" id="pprev" aria-label="Previous preset"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M8 1 3 6l5 5" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+ <select id="preset" aria-label="Preset" style="width:170px;color:var(--lit)"></select>
+ <button class="hb" id="pnext" aria-label="Next preset"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="m4 1 5 5-5 5" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+ <button class="hb" id="psave">Save</button>
+ <span class="vr"></span>
+ <span class="hl" id="tlab" title="In Logic the project tempo sets this">Test tempo</span>
+ <button class="hb" id="tdn" aria-label="Slower">&#x2212;</button><span id="tempo">84</span><button class="hb" id="tup" aria-label="Faster">+</button>
+ <span class="vr"></span>
+ <label class="hl" style="display:flex;align-items:center;gap:6px">Size<select id="size" style="width:76px"><option value="fit">Fit</option><option value=".75">75%</option><option value="1">100%</option><option value="1.25">125%</option></select></label>
+</header>
+<style>
+#wheel{width:72px;height:228px;display:block;flex:none;background:var(--deep);border:2px solid var(--ink);border-radius:8px;box-shadow:0 0 0 1px var(--line);touch-action:none;cursor:ns-resize}
+#zones{width:92px;flex:none;display:grid;grid-template-rows:repeat(11,21px)}
+#zones li{display:flex;align-items:center;gap:7px;font-size:13px;white-space:nowrap;cursor:pointer}#zones li.on{font-weight:700}#zones .led{width:14px}
+#clcd{width:170px;height:232px;flex:none;padding:9px 11px;display:flex;flex-direction:column}
+#cname{font-size:58px;line-height:.95;margin-top:4px;overflow-wrap:anywhere}#cname.m{font-size:44px}#cname.s{font-size:33px}
+#cnotes{font-size:19px;margin-top:6px}#ccol{font-size:18px;margin-top:2px;color:#8a1c10;min-height:20px}
+#cdesc{font-size:17px;line-height:16px;margin-top:auto}
+#keyl{width:56px;height:40px;display:grid;place-items:center;font-size:32px}
+</style>
+<div class="row r1">
+ <section class="mod" style="width:140px;flex:none"><div class="bar"><h2>Key</h2></div>
+  <div class="in" style="flex-direction:column;padding:10px 10px 0">
+   <div style="display:flex;align-items:center;gap:8px"><button class="cap" id="kdn" aria-label="Key down">&#x2212;</button><div class="lcd" id="keyl" aria-live="polite">C</div><button class="cap" id="kup" aria-label="Key up">+</button></div>
+   <div class="hd" style="margin-top:16px">Scale</div><div id="s-scale"></div>
+  </div></section>
+ <section class="mod" style="width:112px;flex:none"><div class="bar"><h2>Play mode</h2></div>
+  <div class="in" style="flex-direction:column;padding:8px 8px 0">
+   <div class="hd">Keys play</div><div class="sel"><ul id="s-pm"><li data-k="1"><i class="led"></i>Chords</li><li data-k="0"><i class="led"></i>Notes</li></ul></div>
+   <div id="nopt"><div class="hd" style="margin-top:14px">Notes</div><div class="sel"><ul id="s-mp"><li data-k="0"><i class="led"></i>Poly</li><li data-k="1"><i class="led"></i>Mono</li></ul></div>
+    <div class="hd" style="margin-top:14px" id="vlab">Voices</div><div id="vrow" style="display:flex;align-items:center;gap:4px"><button class="cap" id="vdn" style="width:26px" aria-label="Fewer voices">&#x2212;</button><div class="lcd" id="vox" aria-live="polite" style="width:38px;height:32px;display:grid;place-items:center;font-size:26px">8</div><button class="cap" id="vup" style="width:26px" aria-label="More voices">+</button></div></div>
+  </div></section>
+ <section class="mod" style="width:504px;flex:none"><div class="bar"><h2>Chord wheel</h2></div>
+  <div class="in" style="gap:10px;padding:8px 8px 0 6px;align-items:flex-start">
+   <svg id="wheel" viewBox="0 0 72 264" preserveAspectRatio="none" tabindex="0" role="slider" aria-label="Chord wheel" aria-orientation="vertical" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0"><g id="ribs"></g></svg>
+   <ol id="zones"></ol>
+   <div class="lcd" id="clcd"><div id="wz" style="font-size:17px">Wheel 0</div><div id="cname">C</div><div id="cnotes"></div><div id="ccol"></div><p id="cdesc"></p></div>
+   <div style="display:grid;grid-template-columns:repeat(2,50px);gap:12px 4px;flex:none" id="wpads"></div>
+  </div></section>
+ <section class="mod" style="width:120px;flex:none"><div class="bar"><h2>Voicing</h2></div>
+  <div class="in" style="flex-direction:column;padding:8px 8px 0">
+   <div class="hd">Bass + upper</div><div id="s-voice"></div>
+   <div class="hd" style="margin-top:12px">Wheel input</div><div id="s-winp"></div>
+  </div></section>
+ <section class="mod" style="flex:1"><div class="bar"><h2>Playing style</h2></div>
+  <div class="in" id="play" style="gap:10px;padding:8px 8px 0;justify-content:space-between;align-items:flex-start"></div></section>
+</div>
+<div class="row r2" id="syn"></div>
+<style>
+#kmod{position:relative}
+#keys{position:relative;height:140px;margin:9px 8px 0;display:flex;gap:2px;touch-action:none;cursor:pointer}
+.wk{flex:1;background:linear-gradient(#e4d9c3,#f6eddb 30%);border-radius:0 0 4px 4px;color:var(--ink);display:flex;align-items:flex-end;justify-content:center;padding-bottom:7px;font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden}
+.bk{position:absolute;top:0;height:84px;background:linear-gradient(#1c2b2b,#2b3f3f 88%,#142020 89%);border:1px solid #000;border-top:0;border-radius:0 0 4px 4px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:5px;font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden}
+.wk.col{background:repeating-linear-gradient(135deg,#bdb6a8 0 6px,#ada698 6px 12px);color:#2e3432}
+.bk.col{background:repeating-linear-gradient(135deg,#4c5857 0 5px,#3c4645 5px 10px)}
+.wk.dn{background:#ffc9b8}.bk.dn{background:#8a4a3c}.col.act{background:var(--hot);color:var(--ink)}
+#kbtn button{height:18px;padding:0 8px;border:0;border-radius:3px;background:var(--ink);color:var(--bone);font-size:12px;font-weight:600;cursor:pointer}
+#power{font-family:Bungee,Chivo,sans-serif;font-weight:400;position:absolute;left:50%;top:58%;transform:translate(-50%,-50%);width:300px;height:56px;background:var(--hot);border:0;border-radius:6px;color:var(--ink);font-size:19px;font-weight:900;box-shadow:0 0 0 6px var(--ink);z-index:3;cursor:pointer}
+</style>
+<style>
+#case.ed .fxst{display:none}
+#ed,#edm{position:absolute;background:var(--bg)}#ed{left:16px;top:346px;width:780px;height:386px}#edm{left:808px;top:346px;width:500px;height:188px;display:flex}
+#ed[hidden],#edm[hidden]{display:none}
+.bar button,.bar input{height:18px;border:0;border-radius:3px;background:var(--ink);color:var(--bone);font-size:12px;font-weight:600;padding:0 8px;cursor:pointer}
+.bar input{width:140px;cursor:text;background:#ffffffcc;color:var(--ink);font-size:13px}
+#grid{display:grid;grid-template-columns:76px repeat(16,minmax(0,1fr));grid-template-rows:16px repeat(8,19px) 44px 28px 19px;gap:2px;margin:8px 8px 0;touch-action:none}
+#grid .rl{font-size:12px;font-weight:600;background:none;border:0;padding:0 4px 0 0;text-align:left;white-space:nowrap;line-height:19px}
+#grid .rl.cy{color:var(--lit);cursor:pointer;text-decoration:underline dotted}
+#grid .sn{font-size:11px;text-align:center;line-height:16px;opacity:.7}#grid .sn.bt{opacity:1;font-weight:700}
+.cell{background:#0b2223;border-radius:2px;cursor:pointer;position:relative}.cell.b4{background:#123c3d}
+.cell.on{background:#ff4a30;box-shadow:0 0 6px #ff4a3088}.cell.x{opacity:.25;pointer-events:none}.ph{outline:2px solid var(--hot);outline-offset:-1px}
+.cell s{position:absolute;left:2px;right:2px;bottom:0;background:#e9dfc8;opacity:.85;border-radius:1px}.lane-p .cell s{background:var(--mus)}
+.rc{font-size:12px;font-weight:700;text-align:center;line-height:19px;color:var(--lit)}
+.hsel{display:flex;align-items:center;gap:8px;font-size:13px;flex:none}#edm .fd b{font-size:12px}.hsel li{display:flex;align-items:center;gap:5px;cursor:pointer;white-space:nowrap}.hsel li.on{font-weight:700}
+.hsel ul{display:flex;gap:10px}.hsel li{flex:none}
+</style>
+<section class="mod" id="ed" hidden><div class="bar"><h2>Style editor</h2><span id="edname" style="font-size:12px;font-weight:600"></span><input id="edin" aria-label="Style name" maxlength="18" hidden><span style="margin-left:auto;display:flex;gap:4px"><button id="edsave">Save as new style</button><button id="eddel" hidden>Delete</button><button id="edclose">Close</button></span></div>
+ <div id="grid"></div>
+ <div style="display:flex;align-items:center;gap:20px;margin:12px 8px 0">
+  <div class="hsel"><b>Length</b><ul id="edlen"></ul></div><div class="hsel"><b>Gate</b><ul id="edgate"></ul></div>
+  <span id="edst" style="flex:1;text-align:right;font-size:12px;line-height:15px;color:#ffb59f;font-weight:600"></span></div>
+</section>
+<div id="edm" hidden></div>
+<div class="row r3"><div id="fx" style="flex:1;display:flex"></div>
+ <section class="mod" id="kmod" style="width:500px;flex:none"><div class="bar"><h2>Keys</h2><span id="kmsg" style="font-size:12px;font-weight:600" aria-live="polite"></span><span id="kbtn" style="margin-left:auto;display:flex;gap:4px"><button id="od">Octave down</button><button id="ou">Octave up</button></span></div>
+  <div id="keys"></div><button id="power">Wake the monster</button></section>
+</div>
+</div>
+<div id="strip"><i style="background:#d42a20"></i><i style="background:#f0693a"></i><i style="background:#f2c419"></i><i style="background:#3aa64a"></i><i style="background:#2c7fe0"></i><span>CM-1 Chord Monster</span><span style="opacity:.7">Eli Lie Labs, circuit bent edition</span></div>
+<svg id="bend" width="1380" height="856" viewBox="0 0 1380 856" aria-hidden="true" style="position:absolute;left:0;top:0;pointer-events:none;z-index:5;overflow:visible">
+<defs>
+<filter id="shad" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="1" dy="2" stdDeviation="1.4" flood-color="#000" flood-opacity=".55"/></filter>
+<g id="scr"><path d="M-30 -8 l22 -5 M-12 14 l30 -9 M4 -20 l14 4 M-26 20 l9 -2" stroke="#fff" stroke-width=".9" opacity=".45" fill="none"/></g>
+<linearGradient id="bev" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4f2ec"/><stop offset=".5" stop-color="#b3afa4"/><stop offset="1" stop-color="#7d796f"/></linearGradient>
+<filter id="tone-hi" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR type="linear" slope="1.18" intercept="0.04"/><feFuncG type="linear" slope="1.18" intercept="0.04"/><feFuncB type="linear" slope="1.18" intercept="0.04"/></feComponentTransfer></filter>
+<filter id="tone-t" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR type="linear" slope="0.82" intercept="0"/><feFuncG type="linear" slope="0.82" intercept="0"/><feFuncB type="linear" slope="0.82" intercept="0"/></feComponentTransfer></filter>
+<filter id="tone-r" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR type="linear" slope="0.5" intercept="0"/><feFuncG type="linear" slope="0.5" intercept="0"/><feFuncB type="linear" slope="0.5" intercept="0"/></feComponentTransfer></filter>
+<filter id="tone-lip" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR type="linear" slope="0.3" intercept="0"/><feFuncG type="linear" slope="0.3" intercept="0"/><feFuncB type="linear" slope="0.3" intercept="0"/></feComponentTransfer></filter>
+<filter id="tone-pan" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR type="linear" slope="0.84" intercept="0"/><feFuncG type="linear" slope="0.84" intercept="0"/><feFuncB type="linear" slope="0.84" intercept="0"/></feComponentTransfer></filter>
+<filter id="age2" x="-15%" y="-15%" width="130%" height="130%" color-interpolation-filters="sRGB">
+ <feColorMatrix in="SourceGraphic" type="matrix" values=".86 .11 .03 0 .03  .06 .86 .05 0 .03  .05 .1 .74 0 .035  0 0 0 1 0" result="c"/>
+ <feTurbulence type="fractalNoise" baseFrequency=".11" numOctaves="3" seed="2" result="lo"/>
+ <feColorMatrix in="lo" type="matrix" values="0 0 0 0 .94  0 0 0 0 .91  0 0 0 0 .83  -6 0 0 0 2.35" result="worn"/>
+ <feComposite in="worn" in2="SourceAlpha" operator="in" result="wornIn"/>
+ <feTurbulence type="fractalNoise" baseFrequency=".09" numOctaves="2" seed="22" result="g"/>
+ <feColorMatrix in="g" type="matrix" values="0 0 0 0 .32  0 0 0 0 .25  0 0 0 0 .15  0 0 0 .75 -.24" result="grime"/>
+ <feComposite in="grime" in2="SourceAlpha" operator="in" result="grimeIn"/>
+ <feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="1" seed="42" result="hi"/>
+ <feColorMatrix in="hi" type="matrix" values="0 0 0 0 1  0 0 0 0 .98  0 0 0 0 .94  0 0 0 16 -12.2" result="speck"/>
+ <feComposite in="speck" in2="SourceAlpha" operator="in" result="speckIn"/>
+ <feMerge result="m"><feMergeNode in="c"/><feMergeNode in="grimeIn"/><feMergeNode in="wornIn"/><feMergeNode in="speckIn"/></feMerge>
+ <feTurbulence type="fractalNoise" baseFrequency=".6" numOctaves="2" seed="62" result="n2"/><feDisplacementMap in="m" in2="n2" scale="1.7"/></filter>
+<g id="st-2" filter="url(#age2)"><g filter="url(#shad)"><circle r="31" fill="#fff"/><circle r="27" fill="#bfe8ff"/></g>
+  <path d="M-18 14 C-22 -4,-12 -16,0 -16 C12 -16,22 -4,18 14 Z" fill="#7ad36a"/><path d="M-8 -16 l3 -7 l3 6 l3 -7 l3 7" fill="#4aa83c"/>
+  <circle cx="-7" cy="-3" r="5" fill="#111"/><circle cx="7" cy="-3" r="5" fill="#111"/><circle cx="-5.5" cy="-5" r="1.8" fill="#fff"/><circle cx="8.5" cy="-5" r="1.8" fill="#fff"/>
+  <ellipse cx="-12" cy="5" rx="3" ry="1.6" fill="#ff8fa8"/><ellipse cx="12" cy="5" rx="3" ry="1.6" fill="#ff8fa8"/><path d="M-3 6 q3 3 6 0" stroke="#111" stroke-width="1.4" fill="none"/>
+  <text y="25" text-anchor="middle" font-size="9" font-weight="700" fill="#e33" font-family="sans-serif">&#x304c;&#x304a;&#x30fc;!</text><use href="#scr"/></g>
+<filter id="age5" x="-15%" y="-15%" width="130%" height="130%" color-interpolation-filters="sRGB">
+ <feColorMatrix in="SourceGraphic" type="matrix" values=".86 .11 .03 0 .03  .06 .86 .05 0 .03  .05 .1 .74 0 .035  0 0 0 1 0" result="c"/>
+ <feTurbulence type="fractalNoise" baseFrequency=".11" numOctaves="3" seed="5" result="lo"/>
+ <feColorMatrix in="lo" type="matrix" values="0 0 0 0 .94  0 0 0 0 .91  0 0 0 0 .83  -6 0 0 0 2.35" result="worn"/>
+ <feComposite in="worn" in2="SourceAlpha" operator="in" result="wornIn"/>
+ <feTurbulence type="fractalNoise" baseFrequency=".09" numOctaves="2" seed="25" result="g"/>
+ <feColorMatrix in="g" type="matrix" values="0 0 0 0 .32  0 0 0 0 .25  0 0 0 0 .15  0 0 0 .75 -.24" result="grime"/>
+ <feComposite in="grime" in2="SourceAlpha" operator="in" result="grimeIn"/>
+ <feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="1" seed="45" result="hi"/>
+ <feColorMatrix in="hi" type="matrix" values="0 0 0 0 1  0 0 0 0 .98  0 0 0 0 .94  0 0 0 16 -12.2" result="speck"/>
+ <feComposite in="speck" in2="SourceAlpha" operator="in" result="speckIn"/>
+ <feMerge result="m"><feMergeNode in="c"/><feMergeNode in="grimeIn"/><feMergeNode in="wornIn"/><feMergeNode in="speckIn"/></feMerge>
+ <feTurbulence type="fractalNoise" baseFrequency=".6" numOctaves="2" seed="65" result="n2"/><feDisplacementMap in="m" in2="n2" scale="1.7"/></filter>
+<g id="st-5" filter="url(#age5)"><rect x="-27" y="-15" width="54" height="30" rx="2" fill="#f4f1e8" filter="url(#shad)"/>
+  <text y="-5" text-anchor="middle" font-size="7.5" font-weight="900" fill="#c42" font-family="Chivo,sans-serif">WARRANTY</text><text y="3" text-anchor="middle" font-size="7.5" font-weight="900" fill="#c42" font-family="Chivo,sans-serif">VOID</text>
+  <path d="M-21 7 v6 M-18 7 v6 M-16 7 v6 M-12 7 v6 M-10 7 v6 M-6 7 v6 M-3 7 v6 M1 7 v6 M3 7 v6 M7 7 v6 M10 7 v6 M12 7 v6 M16 7 v6 M19 7 v6" stroke="#111" stroke-width="1.3"/>
+  <path d="M27 -15 l-9 0 l9 9 z" fill="#d8d2c2"/></g>
+<filter id="age7" x="-15%" y="-15%" width="130%" height="130%" color-interpolation-filters="sRGB">
+ <feColorMatrix in="SourceGraphic" type="matrix" values=".86 .11 .03 0 .03  .06 .86 .05 0 .03  .05 .1 .74 0 .035  0 0 0 1 0" result="c"/>
+ <feTurbulence type="fractalNoise" baseFrequency=".11" numOctaves="3" seed="7" result="lo"/>
+ <feColorMatrix in="lo" type="matrix" values="0 0 0 0 .94  0 0 0 0 .91  0 0 0 0 .83  -6 0 0 0 2.35" result="worn"/>
+ <feComposite in="worn" in2="SourceAlpha" operator="in" result="wornIn"/>
+ <feTurbulence type="fractalNoise" baseFrequency=".09" numOctaves="2" seed="27" result="g"/>
+ <feColorMatrix in="g" type="matrix" values="0 0 0 0 .32  0 0 0 0 .25  0 0 0 0 .15  0 0 0 .75 -.24" result="grime"/>
+ <feComposite in="grime" in2="SourceAlpha" operator="in" result="grimeIn"/>
+ <feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="1" seed="47" result="hi"/>
+ <feColorMatrix in="hi" type="matrix" values="0 0 0 0 1  0 0 0 0 .98  0 0 0 0 .94  0 0 0 16 -12.2" result="speck"/>
+ <feComposite in="speck" in2="SourceAlpha" operator="in" result="speckIn"/>
+ <feMerge result="m"><feMergeNode in="c"/><feMergeNode in="grimeIn"/><feMergeNode in="wornIn"/><feMergeNode in="speckIn"/></feMerge>
+ <feTurbulence type="fractalNoise" baseFrequency=".6" numOctaves="2" seed="67" result="n2"/><feDisplacementMap in="m" in2="n2" scale="1.7"/></filter>
+<g id="st-7" filter="url(#age7)"><rect x="-38" y="-22" width="76" height="44" fill="#fff" filter="url(#shad)"/>
+  <rect x="-35" y="-19" width="12" height="16" fill="#111"/><text x="-29" y="-6" text-anchor="middle" fill="#fff" font-size="13" font-family="Bungee,sans-serif">B</text>
+  <rect x="-22" y="-18" width="11" height="15" fill="#ff4fa3"/><text x="-16.5" y="-6" text-anchor="middle" fill="#111" font-size="13" font-family="Georgia,serif" font-style="italic">E</text>
+  <rect x="-10" y="-20" width="12" height="17" fill="#f2c419"/><text x="-4" y="-7" text-anchor="middle" fill="#111" font-size="14" font-family="VT323,monospace">N</text>
+  <rect x="3" y="-18" width="11" height="15" fill="#2c7fe0"/><text x="8.5" y="-6" text-anchor="middle" fill="#fff" font-size="13" font-family="Chivo,sans-serif" font-weight="900">T</text>
+  <text x="25" y="-6" text-anchor="middle" fill="#d42a20" font-size="15" font-family="Bungee,sans-serif">&amp;</text>
+  <text y="16" text-anchor="middle" fill="#111" font-size="13" font-family="Bungee,sans-serif" letter-spacing="1">PROUD</text><use href="#scr" transform="scale(.9)"/></g>
+<filter id="age3" x="-15%" y="-15%" width="130%" height="130%" color-interpolation-filters="sRGB">
+ <feColorMatrix in="SourceGraphic" type="matrix" values=".86 .11 .03 0 .03  .06 .86 .05 0 .03  .05 .1 .74 0 .035  0 0 0 1 0" result="c"/>
+ <feTurbulence type="fractalNoise" baseFrequency=".11" numOctaves="3" seed="3" result="lo"/>
+ <feColorMatrix in="lo" type="matrix" values="0 0 0 0 .94  0 0 0 0 .91  0 0 0 0 .83  -6 0 0 0 2.35" result="worn"/>
+ <feComposite in="worn" in2="SourceAlpha" operator="in" result="wornIn"/>
+ <feTurbulence type="fractalNoise" baseFrequency=".09" numOctaves="2" seed="23" result="g"/>
+ <feColorMatrix in="g" type="matrix" values="0 0 0 0 .32  0 0 0 0 .25  0 0 0 0 .15  0 0 0 .75 -.24" result="grime"/>
+ <feComposite in="grime" in2="SourceAlpha" operator="in" result="grimeIn"/>
+ <feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="1" seed="43" result="hi"/>
+ <feColorMatrix in="hi" type="matrix" values="0 0 0 0 1  0 0 0 0 .98  0 0 0 0 .94  0 0 0 16 -12.2" result="speck"/>
+ <feComposite in="speck" in2="SourceAlpha" operator="in" result="speckIn"/>
+ <feMerge result="m"><feMergeNode in="c"/><feMergeNode in="grimeIn"/><feMergeNode in="wornIn"/><feMergeNode in="speckIn"/></feMerge>
+ <feTurbulence type="fractalNoise" baseFrequency=".6" numOctaves="2" seed="63" result="n2"/><feDisplacementMap in="m" in2="n2" scale="1.7"/></filter>
+<g id="st-3" filter="url(#age3)"><g filter="url(#shad)"><path d="M0 -30 L9 -10 L30 -9 L14 5 L19 27 L0 16 L-19 27 L-14 5 L-30 -9 L-9 -10 Z" fill="#fff" stroke="#fff" stroke-width="5" stroke-linejoin="round"/></g>
+  <path d="M0 -24 L7 -8 L24 -7 L11 4 L15 21 L0 12 L-15 21 L-11 4 L-24 -7 L-7 -8 Z" fill="#ffd34d"/>
+  <path d="M-8 -1 q3 -4 6 0 M2 -1 q3 -4 6 0" stroke="#111" stroke-width="1.5" fill="none"/><path d="M-3 5 q3 3 6 0" stroke="#111" stroke-width="1.3" fill="none"/><ellipse cx="-11" cy="4" rx="2.6" ry="1.4" fill="#ff8fa8"/><ellipse cx="11" cy="4" rx="2.6" ry="1.4" fill="#ff8fa8"/>
+  <text x="0" y="37" text-anchor="middle" font-size="8" font-weight="700" fill="#ff4fa3" font-family="sans-serif">&#x30ad;&#x30e9;&#x2606;</text></g>
+<filter id="age4" x="-15%" y="-15%" width="130%" height="130%" color-interpolation-filters="sRGB">
+ <feColorMatrix in="SourceGraphic" type="matrix" values=".86 .11 .03 0 .03  .06 .86 .05 0 .03  .05 .1 .74 0 .035  0 0 0 1 0" result="c"/>
+ <feTurbulence type="fractalNoise" baseFrequency=".11" numOctaves="3" seed="4" result="lo"/>
+ <feColorMatrix in="lo" type="matrix" values="0 0 0 0 .94  0 0 0 0 .91  0 0 0 0 .83  -6 0 0 0 2.35" result="worn"/>
+ <feComposite in="worn" in2="SourceAlpha" operator="in" result="wornIn"/>
+ <feTurbulence type="fractalNoise" baseFrequency=".09" numOctaves="2" seed="24" result="g"/>
+ <feColorMatrix in="g" type="matrix" values="0 0 0 0 .32  0 0 0 0 .25  0 0 0 0 .15  0 0 0 .75 -.24" result="grime"/>
+ <feComposite in="grime" in2="SourceAlpha" operator="in" result="grimeIn"/>
+ <feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="1" seed="44" result="hi"/>
+ <feColorMatrix in="hi" type="matrix" values="0 0 0 0 1  0 0 0 0 .98  0 0 0 0 .94  0 0 0 16 -12.2" result="speck"/>
+ <feComposite in="speck" in2="SourceAlpha" operator="in" result="speckIn"/>
+ <feMerge result="m"><feMergeNode in="c"/><feMergeNode in="grimeIn"/><feMergeNode in="wornIn"/><feMergeNode in="speckIn"/></feMerge>
+ <feTurbulence type="fractalNoise" baseFrequency=".6" numOctaves="2" seed="64" result="n2"/><feDisplacementMap in="m" in2="n2" scale="1.7"/></filter>
+<g id="st-4" filter="url(#age4)"><g filter="url(#shad)"><circle r="36" fill="#fff"/><circle r="32" fill="#ff4fa3"/></g>
+  <path d="M-14 -6 C-14 -22,14 -22,14 -6 C14 2,10 4,9 8 H-9 C-10 4,-14 2,-14 -6 Z" fill="#fff"/><rect x="-7" y="7" width="14" height="7" rx="1" fill="#fff"/>
+  <circle cx="-6" cy="-6" r="4" fill="#111"/><circle cx="6" cy="-6" r="4" fill="#111"/><path d="M0 0 l-2 4 h4 z" fill="#111"/><path d="M-4 8 v6 M0 8 v6 M4 8 v6" stroke="#111" stroke-width="1"/>
+  <text y="-19" text-anchor="middle" font-size="8.5" fill="#111" font-family="Bungee,sans-serif">CHORD</text><text y="26" text-anchor="middle" font-size="8.5" fill="#111" font-family="Bungee,sans-serif">CRIMES</text><use href="#scr"/>
+  <path d="M28 18 l8 -12 l2 16 z" fill="#d8d2c2"/></g>
+<filter id="age6" x="-15%" y="-15%" width="130%" height="130%" color-interpolation-filters="sRGB">
+ <feColorMatrix in="SourceGraphic" type="matrix" values=".86 .11 .03 0 .03  .06 .86 .05 0 .03  .05 .1 .74 0 .035  0 0 0 1 0" result="c"/>
+ <feTurbulence type="fractalNoise" baseFrequency=".11" numOctaves="3" seed="6" result="lo"/>
+ <feColorMatrix in="lo" type="matrix" values="0 0 0 0 .94  0 0 0 0 .91  0 0 0 0 .83  -6 0 0 0 2.35" result="worn"/>
+ <feComposite in="worn" in2="SourceAlpha" operator="in" result="wornIn"/>
+ <feTurbulence type="fractalNoise" baseFrequency=".09" numOctaves="2" seed="26" result="g"/>
+ <feColorMatrix in="g" type="matrix" values="0 0 0 0 .32  0 0 0 0 .25  0 0 0 0 .15  0 0 0 .75 -.24" result="grime"/>
+ <feComposite in="grime" in2="SourceAlpha" operator="in" result="grimeIn"/>
+ <feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="1" seed="46" result="hi"/>
+ <feColorMatrix in="hi" type="matrix" values="0 0 0 0 1  0 0 0 0 .98  0 0 0 0 .94  0 0 0 16 -12.2" result="speck"/>
+ <feComposite in="speck" in2="SourceAlpha" operator="in" result="speckIn"/>
+ <feMerge result="m"><feMergeNode in="c"/><feMergeNode in="grimeIn"/><feMergeNode in="wornIn"/><feMergeNode in="speckIn"/></feMerge>
+ <feTurbulence type="fractalNoise" baseFrequency=".6" numOctaves="2" seed="66" result="n2"/><feDisplacementMap in="m" in2="n2" scale="1.7"/></filter>
+<g id="st-6" filter="url(#age6)"><rect x="-62" y="-14" width="124" height="28" rx="14" fill="#fff" filter="url(#shad)"/><rect x="-58" y="-10" width="116" height="20" rx="10" fill="#111"/>
+  <path d="M-52 8 C-46 -6,-40 2,-36 -8 C-32 2,-26 -4,-22 8 Z" fill="#ff6a1f"/><path d="M52 8 C46 -6,40 2,36 -8 C32 2,26 -4,22 8 Z" fill="#ff6a1f"/>
+  <text y="4.5" text-anchor="middle" font-size="11" fill="#f2c419" font-family="Bungee,sans-serif">NO MANUAL</text><use href="#scr" transform="translate(10 0) scale(1.3 .5)"/></g>
+<filter id="age8" x="-15%" y="-15%" width="130%" height="130%" color-interpolation-filters="sRGB">
+ <feColorMatrix in="SourceGraphic" type="matrix" values=".86 .11 .03 0 .03  .06 .86 .05 0 .03  .05 .1 .74 0 .035  0 0 0 1 0" result="c"/>
+ <feTurbulence type="fractalNoise" baseFrequency=".11" numOctaves="3" seed="8" result="lo"/>
+ <feColorMatrix in="lo" type="matrix" values="0 0 0 0 .94  0 0 0 0 .91  0 0 0 0 .83  -6 0 0 0 2.35" result="worn"/>
+ <feComposite in="worn" in2="SourceAlpha" operator="in" result="wornIn"/>
+ <feTurbulence type="fractalNoise" baseFrequency=".09" numOctaves="2" seed="28" result="g"/>
+ <feColorMatrix in="g" type="matrix" values="0 0 0 0 .32  0 0 0 0 .25  0 0 0 0 .15  0 0 0 .75 -.24" result="grime"/>
+ <feComposite in="grime" in2="SourceAlpha" operator="in" result="grimeIn"/>
+ <feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="1" seed="48" result="hi"/>
+ <feColorMatrix in="hi" type="matrix" values="0 0 0 0 1  0 0 0 0 .98  0 0 0 0 .94  0 0 0 16 -12.2" result="speck"/>
+ <feComposite in="speck" in2="SourceAlpha" operator="in" result="speckIn"/>
+ <feMerge result="m"><feMergeNode in="c"/><feMergeNode in="grimeIn"/><feMergeNode in="wornIn"/><feMergeNode in="speckIn"/></feMerge>
+ <feTurbulence type="fractalNoise" baseFrequency=".6" numOctaves="2" seed="68" result="n2"/><feDisplacementMap in="m" in2="n2" scale="1.7"/></filter>
+<g id="st-8" filter="url(#age8)"><g filter="url(#shad)"><circle r="23" fill="#fff"/></g><path d="M-15 -6 L-14 -21 L-5 -13 Z M15 -6 L14 -21 L5 -13 Z" fill="#f5c9d6" stroke="#333" stroke-width="1.2"/>
+  <circle r="17" cy="2" fill="#f7f3ee" stroke="#333" stroke-width="1.2"/><circle cx="-6" cy="0" r="4.2" fill="#3b2a6b"/><circle cx="6" cy="0" r="4.2" fill="#3b2a6b"/><circle cx="-5" cy="-1.5" r="1.5" fill="#fff"/><circle cx="7" cy="-1.5" r="1.5" fill="#fff"/>
+  <path d="M-3 7 q1.5 2 3 0 q1.5 2 3 0" stroke="#333" stroke-width="1.1" fill="none"/><text y="20" text-anchor="middle" font-size="6.5" font-weight="700" fill="#e33" font-family="sans-serif">&#x306b;&#x3083;</text></g>
+<filter id="age9" x="-15%" y="-15%" width="130%" height="130%" color-interpolation-filters="sRGB">
+ <feColorMatrix in="SourceGraphic" type="matrix" values=".86 .11 .03 0 .03  .06 .86 .05 0 .03  .05 .1 .74 0 .035  0 0 0 1 0" result="c"/>
+ <feTurbulence type="fractalNoise" baseFrequency=".11" numOctaves="3" seed="9" result="lo"/>
+ <feColorMatrix in="lo" type="matrix" values="0 0 0 0 .94  0 0 0 0 .91  0 0 0 0 .83  -6 0 0 0 2.35" result="worn"/>
+ <feComposite in="worn" in2="SourceAlpha" operator="in" result="wornIn"/>
+ <feTurbulence type="fractalNoise" baseFrequency=".09" numOctaves="2" seed="29" result="g"/>
+ <feColorMatrix in="g" type="matrix" values="0 0 0 0 .32  0 0 0 0 .25  0 0 0 0 .15  0 0 0 .75 -.24" result="grime"/>
+ <feComposite in="grime" in2="SourceAlpha" operator="in" result="grimeIn"/>
+ <feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="1" seed="49" result="hi"/>
+ <feColorMatrix in="hi" type="matrix" values="0 0 0 0 1  0 0 0 0 .98  0 0 0 0 .94  0 0 0 16 -12.2" result="speck"/>
+ <feComposite in="speck" in2="SourceAlpha" operator="in" result="speckIn"/>
+ <feMerge result="m"><feMergeNode in="c"/><feMergeNode in="grimeIn"/><feMergeNode in="wornIn"/><feMergeNode in="speckIn"/></feMerge>
+ <feTurbulence type="fractalNoise" baseFrequency=".6" numOctaves="2" seed="69" result="n2"/><feDisplacementMap in="m" in2="n2" scale="1.7"/></filter>
+<g id="st-9" filter="url(#age9)"><path d="M0 -26 L20 -18 L18 8 C14 18,6 23,0 26 C-6 23,-14 18,-18 8 L-20 -18 Z" fill="#fff" filter="url(#shad)"/><path d="M0 -22 L16 -15 L15 7 C12 15,5 19,0 22 C-5 19,-12 15,-15 7 L-16 -15 Z" fill="#111"/>
+  <path d="M3 -16 L-7 2 H0 L-4 16 L8 -3 H1 Z" fill="#f2c419"/><text y="-6" x="0" text-anchor="middle" font-size="5.6" fill="#fff" font-family="Bungee,sans-serif" transform="translate(0 -9)">FUZZ</text><text y="14" text-anchor="middle" font-size="5" fill="#fff" font-family="Bungee,sans-serif">POLICE</text></g>
+<filter id="age1" x="-15%" y="-15%" width="130%" height="130%" color-interpolation-filters="sRGB">
+ <feColorMatrix in="SourceGraphic" type="matrix" values=".86 .11 .03 0 .03  .06 .86 .05 0 .03  .05 .1 .74 0 .035  0 0 0 1 0" result="c"/>
+ <feTurbulence type="fractalNoise" baseFrequency=".11" numOctaves="3" seed="1" result="lo"/>
+ <feColorMatrix in="lo" type="matrix" values="0 0 0 0 .94  0 0 0 0 .91  0 0 0 0 .83  -6 0 0 0 2.35" result="worn"/>
+ <feComposite in="worn" in2="SourceAlpha" operator="in" result="wornIn"/>
+ <feTurbulence type="fractalNoise" baseFrequency=".09" numOctaves="2" seed="21" result="g"/>
+ <feColorMatrix in="g" type="matrix" values="0 0 0 0 .32  0 0 0 0 .25  0 0 0 0 .15  0 0 0 .75 -.24" result="grime"/>
+ <feComposite in="grime" in2="SourceAlpha" operator="in" result="grimeIn"/>
+ <feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="1" seed="41" result="hi"/>
+ <feColorMatrix in="hi" type="matrix" values="0 0 0 0 1  0 0 0 0 .98  0 0 0 0 .94  0 0 0 16 -12.2" result="speck"/>
+ <feComposite in="speck" in2="SourceAlpha" operator="in" result="speckIn"/>
+ <feMerge result="m"><feMergeNode in="c"/><feMergeNode in="grimeIn"/><feMergeNode in="wornIn"/><feMergeNode in="speckIn"/></feMerge>
+ <feTurbulence type="fractalNoise" baseFrequency=".6" numOctaves="2" seed="61" result="n2"/><feDisplacementMap in="m" in2="n2" scale="1.7"/></filter>
+<g id="st-1" filter="url(#age1)"><rect x="-20" y="-30" width="40" height="60" rx="6" fill="#fff" filter="url(#shad)"/><rect x="-17" y="-27" width="34" height="54" rx="4" fill="#111"/>
+  <path d="M-4 -19 h8 v9 l9 15 c2 4 0 7 -4 7 h-18 c-4 0 -6 -3 -4 -7 l9 -15 z" fill="none" stroke="#f3ead8" stroke-width="1.4"/><path d="M-9 1 h18 l4 7 c1 3 0 4 -3 4 h-20 c-3 0 -4 -1 -3 -4 z" fill="#7ad36a"/>
+  <text y="21" text-anchor="middle" font-size="5.5" fill="#f3ead8" font-family="Bungee,sans-serif">ELI LIE</text><text y="-22" text-anchor="middle" font-size="5.5" fill="#f3ead8" font-family="Bungee,sans-serif">LABS</text></g>
+<filter id="age10" x="-15%" y="-15%" width="130%" height="130%" color-interpolation-filters="sRGB">
+ <feColorMatrix in="SourceGraphic" type="matrix" values=".86 .11 .03 0 .03  .06 .86 .05 0 .03  .05 .1 .74 0 .035  0 0 0 1 0" result="c"/>
+ <feTurbulence type="fractalNoise" baseFrequency=".11" numOctaves="3" seed="10" result="lo"/>
+ <feColorMatrix in="lo" type="matrix" values="0 0 0 0 .94  0 0 0 0 .91  0 0 0 0 .83  -6 0 0 0 2.35" result="worn"/>
+ <feComposite in="worn" in2="SourceAlpha" operator="in" result="wornIn"/>
+ <feTurbulence type="fractalNoise" baseFrequency=".09" numOctaves="2" seed="30" result="g"/>
+ <feColorMatrix in="g" type="matrix" values="0 0 0 0 .32  0 0 0 0 .25  0 0 0 0 .15  0 0 0 .75 -.24" result="grime"/>
+ <feComposite in="grime" in2="SourceAlpha" operator="in" result="grimeIn"/>
+ <feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="1" seed="50" result="hi"/>
+ <feColorMatrix in="hi" type="matrix" values="0 0 0 0 1  0 0 0 0 .98  0 0 0 0 .94  0 0 0 16 -12.2" result="speck"/>
+ <feComposite in="speck" in2="SourceAlpha" operator="in" result="speckIn"/>
+ <feMerge result="m"><feMergeNode in="c"/><feMergeNode in="grimeIn"/><feMergeNode in="wornIn"/><feMergeNode in="speckIn"/></feMerge>
+ <feTurbulence type="fractalNoise" baseFrequency=".6" numOctaves="2" seed="70" result="n2"/><feDisplacementMap in="m" in2="n2" scale="1.7"/></filter>
+<g id="st-10" filter="url(#age10)"><circle r="20" fill="#fff" filter="url(#shad)"/><circle r="17" fill="#ece3c4"/><circle r="7" fill="#e44"/><circle r="2.5" fill="#fff"/>
+  <path id="wtxt" d="M-12 0 a12 12 0 0 1 24 0" fill="none"/><text font-size="6.5" fill="#111" font-family="Bungee,sans-serif"><textPath href="#wtxt" startOffset="50%" text-anchor="middle">SK8 SLOW</textPath></text></g>
+<clipPath id="face"><rect x="7" y="7" width="1366" height="812" rx="14"/></clipPath>
+<clipPath id="bR"><rect x="1373" y="13" width="7" height="800" rx="0"/></clipPath>
+<clipPath id="bL"><rect x="0" y="13" width="7" height="800" rx="0"/></clipPath>
+<clipPath id="bT"><rect x="13" y="0" width="1354" height="7" rx="0"/></clipPath>
+<clipPath id="bB"><rect x="13" y="819" width="1354" height="7" rx="0"/></clipPath>
+<clipPath id="cR"><rect x="1370.5" y="7" width="2.5" height="812" rx="0"/></clipPath>
+<clipPath id="cL"><rect x="7" y="7" width="2.5" height="812" rx="0"/></clipPath>
+<clipPath id="cT"><rect x="7" y="7" width="1366" height="2.5" rx="0"/></clipPath>
+<clipPath id="cB"><rect x="7" y="816.5" width="1366" height="2.5" rx="0"/></clipPath>
+<clipPath id="lipA"><rect x="0" y="0" width="28" height="826" rx="0"/></clipPath>
+<clipPath id="lipB"><rect x="28" y="0" width="4" height="826" rx="0"/></clipPath>
+<clipPath id="lipC"><rect x="32" y="0" width="1380" height="826" rx="0"/></clipPath>
+</defs>
+<g transform="translate(8 8)">
+<!-- bezel holes where wires come through -->
+<g fill="#111"><circle cx="10" cy="210" r="4"/><circle cx="10" cy="330" r="4"/><circle cx="300" cy="11" r="4"/><circle cx="520" cy="11" r="4"/><circle cx="1354" cy="420" r="4"/><circle cx="1354" cy="610" r="4"/><circle cx="300" cy="806" r="4"/><circle cx="318" cy="806" r="4"/></g>
+<!-- exposed board in the bottom strip -->
+<g transform="translate(120 773)">
+ <path d="M0 4 L22 0 L40 6 L70 1 L104 5 L140 0 L176 4 L196 2 L198 30 L170 33 L130 29 L96 34 L58 30 L24 33 L2 29 Z" fill="#2d6a3b" stroke="#6d6a62" stroke-width="2"/>
+ <path d="M10 10 H60 V22 H110 M30 26 H80 M120 8 V24 H180 M150 12 H190" stroke="#d8b35a" stroke-width="1.4" fill="none" opacity=".9"/>
+ <g fill="#d8b35a"><circle cx="60" cy="10" r="2"/><circle cx="110" cy="22" r="2"/><circle cx="120" cy="8" r="2"/><circle cx="180" cy="24" r="2"/></g>
+ <rect x="66" y="7" width="40" height="18" rx="1.5" fill="#151515"/><text x="86" y="19.5" font-family="VT323,monospace" font-size="11" fill="#bbb" text-anchor="middle">CM-1</text>
+ <g fill="#888"><rect x="68" y="4" width="2" height="3"/><rect x="76" y="4" width="2" height="3"/><rect x="84" y="4" width="2" height="3"/><rect x="92" y="4" width="2" height="3"/><rect x="100" y="4" width="2" height="3"/></g>
+ <rect x="128" y="11" width="22" height="7" rx="3.5" fill="#d9c49a"/><rect x="133" y="11" width="2.4" height="7" fill="#7a3b12"/><rect x="138" y="11" width="2.4" height="7" fill="#111"/><rect x="143" y="11" width="2.4" height="7" fill="#c42"/>
+ <rect x="16" y="12" width="12" height="14" rx="3" fill="#2a5db0"/><rect x="16" y="12" width="4" height="14" rx="2" fill="#5d8ad6"/>
+ <circle cx="170" cy="17" r="3.5" fill="#ff3b2f" filter="url(#shad)"/>
+</g>
+<!-- wires: dark outline, color, highlight -->
+<g fill="none" stroke-linecap="round">
+ <g><path d="M10 210 C-46 226,-46 316,10 330" stroke="#300" stroke-width="6"/><path d="M10 210 C-46 226,-46 316,10 330" stroke="#d42a20" stroke-width="4"/><path d="M8 213 C-40 230,-40 312,8 326" stroke="#ff9a8a" stroke-width="1" opacity=".6"/></g>
+ <g><path d="M300 11 C330 -46,490 -46,520 11" stroke="#3a3000" stroke-width="6"/><path d="M300 11 C330 -46,490 -46,520 11" stroke="#f2c419" stroke-width="4"/><path d="M304 8 C334 -40,486 -40,516 8" stroke="#fff6c0" stroke-width="1" opacity=".7"/></g>
+ <g><path d="M190 361 C260 358,300 364,360 361 S470 358,530 362 S640 359,690 361" stroke="#001a33" stroke-width="5"/><path d="M190 361 C260 358,300 364,360 361 S470 358,530 362 S640 359,690 361" stroke="#2c7fe0" stroke-width="3.2"/></g>
+ <g><path d="M1354 420 C1410 452,1414 580,1354 610" stroke="#222" stroke-width="6"/><path d="M1354 420 C1410 452,1414 580,1354 610" stroke="#f3f0e8" stroke-width="4"/><path d="M1354 420 C1410 452,1414 580,1354 610" stroke="#d42a20" stroke-width="4" stroke-dasharray="9 9"/></g>
+ <g><path d="M300 806 C298 822,284 828,278 838" stroke="#000" stroke-width="5"/><path d="M300 806 C298 822,284 828,278 838" stroke="#3aa64a" stroke-width="3.4"/><path d="M318 806 C322 820,334 830,338 842" stroke="#000" stroke-width="5"/><path d="M318 806 C322 820,334 830,338 842" stroke="#2b2b2b" stroke-width="3.4"/></g>
+</g>
+<g fill="#cfd2d4" stroke="#6b6f72" stroke-width="1"><circle cx="190" cy="361" r="4"/><circle cx="690" cy="361" r="4"/></g>
+<rect x="412" y="354" width="26" height="14" rx="1" fill="#c9c3b3" opacity=".85" transform="rotate(-6 425 361)"/>
+<!-- alligator clips -->
+<g filter="url(#shad)"><g transform="translate(278 838) rotate(28)"><path d="M-5 0 H5 L4 22 L0 30 L-4 22 Z" fill="#3aa64a"/><path d="M-3 22 L0 34 L3 22" fill="#b9bcbf"/></g>
+<g transform="translate(338 842) rotate(-22)"><path d="M-5 0 H5 L4 22 L0 30 L-4 22 Z" fill="#2b2b2b"/><path d="M-3 22 L0 34 L3 22" fill="#b9bcbf"/></g></g>
+<!-- bend toggles and body contacts in the bottom strip -->
+<g transform="translate(1064 790)"><g filter="url(#shad)"><circle r="7" fill="#c9ccce" stroke="#777"/><rect x="-1.6" y="-15" width="3.2" height="14" rx="1.5" fill="#e7e9ea" stroke="#777" transform="rotate(20)"/></g>
+ <g transform="translate(26 0)" filter="url(#shad)"><circle r="7" fill="#c9ccce" stroke="#777"/><rect x="-1.6" y="-15" width="3.2" height="14" rx="1.5" fill="#e7e9ea" stroke="#777" transform="rotate(-20)"/></g>
+ <text x="13" y="17" text-anchor="middle" font-size="9" fill="#3a3a38" font-family="Chivo,sans-serif" font-weight="700">bend</text>
+ <circle cx="56" cy="0" r="5" fill="#d9a441" stroke="#7a5a1a"/><circle cx="72" cy="0" r="5" fill="#d9a441" stroke="#7a5a1a"/><circle cx="64" cy="-9" r="2.6" fill="#ff3b2f"/></g>
+<!-- screws -->
+<g fill="#b4b7b9" stroke="#6b6e70"><circle cx="13" cy="13" r="5"/><circle cx="1351" cy="797" r="5"/><circle cx="13" cy="760" r="5"/><circle cx="1351" cy="13" r="5" opacity="0"/></g>
+<g stroke="#5a5d5f" stroke-width="1.4"><path d="M10 13 h6"/><path d="M1348 797 h6" transform="rotate(40 1351 797)"/><path d="M10 760 h6" transform="rotate(-30 13 760)"/></g>
+<!-- scuffs on the case and panel -->
+<g stroke="#fff" opacity=".22" stroke-width="1" fill="none"><path d="M400 790 l40 -6 M460 798 l24 -3 M760 784 l30 4 M1360 300 l-3 40 M4 600 l2 30 M560 160 l18 -4 M980 470 l24 -3"/></g>
+</g>
+<rect x="3.5" y="3.5" width="1373" height="819" rx="17" fill="none" stroke="url(#bev)" stroke-width="7"/>
+<g><g filter="url(#shad)"><g transform=""><use href="#st-2" transform="translate(114 338) rotate(-9)"/></g></g></g>
+<g><g filter="url(#shad)"><g transform=""><use href="#st-5" transform="translate(777 301) rotate(-8)"/></g></g></g>
+<g><g filter="url(#shad)"><g transform=""><use href="#st-7" transform="translate(1009 326) rotate(6)"/></g></g></g>
+<g><g clip-path="url(#face)"><g transform=""><use href="#st-3" transform="translate(1364 14) rotate(16)"/></g></g><g clip-path="url(#cR)"><g filter="url(#tone-hi)"><g transform=""><use href="#st-3" transform="translate(1364 14) rotate(16)"/></g></g></g><g clip-path="url(#bR)"><g filter="url(#tone-r)"><g transform="translate(1373 0) scale(.38 1) translate(-1373 0)"><use href="#st-3" transform="translate(1364 14) rotate(16)"/></g></g></g><g clip-path="url(#cT)"><g filter="url(#tone-hi)"><g transform=""><use href="#st-3" transform="translate(1364 14) rotate(16)"/></g></g></g><g clip-path="url(#bT)"><g filter="url(#tone-t)"><g transform="translate(0 7) scale(1 .38) translate(0 -7)"><use href="#st-3" transform="translate(1364 14) rotate(16)"/></g></g></g></g>
+<g><g clip-path="url(#face)"><g transform=""><use href="#st-4" transform="translate(40 798) rotate(-12)"/></g></g><g clip-path="url(#cL)"><g filter="url(#tone-hi)"><g transform=""><use href="#st-4" transform="translate(40 798) rotate(-12)"/></g></g></g><g clip-path="url(#bL)"><g filter="url(#tone-t)"><g transform="translate(7 0) scale(.38 1) translate(-7 0)"><use href="#st-4" transform="translate(40 798) rotate(-12)"/></g></g></g><g clip-path="url(#cB)"><g filter="url(#tone-hi)"><g transform=""><use href="#st-4" transform="translate(40 798) rotate(-12)"/></g></g></g><g clip-path="url(#bB)"><g filter="url(#tone-r)"><g transform="translate(0 819) scale(1 .38) translate(0 -819)"><use href="#st-4" transform="translate(40 798) rotate(-12)"/></g></g></g></g>
+<g><g clip-path="url(#face)"><g transform=""><use href="#st-6" transform="translate(1262 813) rotate(-4)"/></g></g><g clip-path="url(#cB)"><g filter="url(#tone-hi)"><g transform=""><use href="#st-6" transform="translate(1262 813) rotate(-4)"/></g></g></g><g clip-path="url(#bB)"><g filter="url(#tone-r)"><g transform="translate(0 819) scale(1 .38) translate(0 -819)"><use href="#st-6" transform="translate(1262 813) rotate(-4)"/></g></g></g></g>
+<g class="fxst"><g clip-path="url(#lipA)"><g filter="url(#shad)"><g transform=""><use href="#st-8" transform="translate(34 720) rotate(-10)"/></g></g></g><g clip-path="url(#lipB)"><g filter="url(#tone-lip)"><g transform=""><use href="#st-8" transform="translate(34 720) rotate(-10)"/></g></g></g><g clip-path="url(#lipC)"><g filter="url(#tone-pan)"><g transform="translate(0 2)"><use href="#st-8" transform="translate(34 720) rotate(-10)"/></g></g></g></g>
+<g class="fxst"><g filter="url(#shad)"><g transform=""><use href="#st-9" transform="translate(623 710) rotate(12)"/></g></g></g>
+<g><g clip-path="url(#face)"><g transform=""><use href="#st-1" transform="translate(14 480) rotate(-7)"/></g></g><g clip-path="url(#cL)"><g filter="url(#tone-hi)"><g transform=""><use href="#st-1" transform="translate(14 480) rotate(-7)"/></g></g></g><g clip-path="url(#bL)"><g filter="url(#tone-t)"><g transform="translate(7 0) scale(.38 1) translate(-7 0)"><use href="#st-1" transform="translate(14 480) rotate(-7)"/></g></g></g></g>
+<g><g clip-path="url(#face)"><g transform=""><use href="#st-10" transform="translate(712 12) rotate(-14)"/></g></g><g clip-path="url(#cT)"><g filter="url(#tone-hi)"><g transform=""><use href="#st-10" transform="translate(712 12) rotate(-14)"/></g></g></g><g clip-path="url(#bT)"><g filter="url(#tone-t)"><g transform="translate(0 7) scale(1 .38) translate(0 -7)"><use href="#st-10" transform="translate(712 12) rotate(-14)"/></g></g></g></g>
+</svg>
+</div></div>
+<p id="help" style="max-width:1200px;margin:6px auto 24px;padding:0 16px;font-size:13px;opacity:.8">Hatched keys are color keys: hold a chord, then press one to add a single note. Computer keys A to K play, W E T Y U are black keys, Up and Down move the wheel, Space toggles Hold. Drag a fader by its lit cap, tap its scale to jump, double click to reset.</p>
+<script>
+{
+const $=i=>document.getElementById(i),R=Math.random,clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+/* ---------- music data ---------- */
+const FL=['C','D\u266d','D','E\u266d','E','F','G\u266d','G','A\u266d','A','B\u266d','B'],SH=['C','C\u266f','D','D\u266f','E','F','F\u266f','G','G\u266f','A','A\u266f','B'];
+const SC={major:['Major',[0,2,4,5,7,9,11],0],minor:['Minor',[0,2,3,5,7,8,10],3],minorV:['Harmonic minor',[0,2,3,5,7,8,10],3],dorian:['Dorian',[0,2,3,5,7,9,10],10],mixo:['Mixolydian',[0,2,4,5,7,9,10],5]};
+const ALLOW={major:{3:'maj',8:'maj',10:'maj'},minor:{1:'maj'},minorV:{1:'maj'},dorian:{8:'maj'},mixo:{3:'maj',8:'maj'}};
+const ZONES={5:['Out','Brightest: a tension note, often from outside the key'],4:['Floating','Sixths and ninths, no clear center'],3:['Lush','Seventh and ninth together'],2:['Warm','Adds the seventh'],1:['Open','Adds the ninth for air'],0:['Home','The plain chord for this key'],'-1':['Low','Same chord with its fifth in the bass'],'-2':['Hollow','Third removed, so neither happy nor sad'],'-3':['Smoky','Leans on a minor color or a tight cluster'],'-4':['Shadow','Borrows notes from a darker key'],'-5':['Eclipse','Darkest: altered and unresolved']};
+// [suffix, semitones from the root]; index = zone + 5
+const V={
+maj:[['7\u266f9\u266d13',[0,10,16,20,27]],['m9',[0,7,10,14,15]],['REL',[-3,0,4,7]],['sus2',[0,7,12,14]],['/5',[-5,0,4]],['',[0,4,7]],['add9',[0,4,7,14]],['maj7',[0,7,11,16]],['maj9',[0,11,14,16,19]],['6/9',[0,7,14,21,28]],['maj7\u266f11',[0,7,11,16,18]]],
+min:[['m11\u266d5',[0,10,15,17,18]],['m(maj9)',[0,7,11,14,15]],['m(add9)',[0,2,3,7]],['sus2',[0,7,12,14]],['m/5',[-5,0,3]],['m',[0,3,7]],['m(add9)',[0,3,7,14]],['m7',[0,7,10,15]],['m9',[0,10,14,15,19]],['m11',[0,5,10,15,19]],['m13',[0,10,15,21,26]]],
+dim:[['dim7(maj7)',[0,6,9,11,15]],['dim(maj7)',[0,6,11,15]],['dim7',[0,3,6,9]],['sus4\u266d5',[0,6,12,17]],['dim/5',[-6,0,3]],['dim',[0,3,6]],['dim(add11)',[0,3,6,17]],['m7\u266d5',[0,6,10,15]],['m11\u266d5',[0,10,15,17,18]],['m11\u266d5',[0,5,10,15,18]],['m9\u266d5',[0,6,10,14,15]]]};
+V.dom=V.maj.slice();V.dom[7]=['7',[0,7,10,16]];V.dom[8]=['9',[0,10,14,16,19]];V.dom[10]=['13\u266f11',[0,10,16,18,21]];
+// used where the ninth would be a harsh flat ninth
+const NO9={min:{6:['m(add11)',[0,3,7,17]],8:['m7(add11)',[0,10,15,17,19]],3:['sus4',[0,7,12,17]],2:['m(add11)',[0,3,5,7]]},dom:{8:['7',[0,10,12,16,19]],3:['sus4',[0,7,12,17]]},maj:{},dim:{}};
+
+
+const RATES={'1/4':1,'1/8':.5,'1/8 triplet':1/3,'1/16':.25};
+/* ---------- state ---------- */
+const DEF={key:0,scale:'major',chord:1,mono:0,voices:8,hold:0,lead:1,latch:0,oct:0,voice:0,winp:'pitch',size:'fit',style:'block',rate:'1/8',dir:'Up',tempo:84,loose:35,spread:45,
+saw:70,pulse:35,width:50,pwm:35,sub:35,noise:0,hpf:8,cut:52,res:12,env:30,lrate:28,lpitch:0,lfilt:0,A:12,D:55,Su:70,Re:48,chorus:1,vol:70,
+fuzz:0,drive:50,blend:45,tone:50,flev:55,trem:0,trate:42,tdep:60,tsync:0,tpan:0,tshape:'Smooth',shr:3,sha:0,glide:0,det:35,fat:0,rev:1,rmix:28,rdec:40,rspr:55};
+const PRE={'Slow pad':{fat:55,det:45,A:38,D:60,Su:80,Re:66,cut:46,chorus:2,rmix:38,style:'block'},
+'Warm keys':{style:'roll'},
+'Nylon pluck':{saw:35,pulse:60,width:72,sub:15,A:0,D:42,Su:8,Re:42,cut:38,env:55,res:8,style:'pick',loose:45,rmix:32},
+'Surf can':{style:'groove',fuzz:1,drive:46,blend:65,tone:52,trem:1,trate:55,tdep:70,rmix:48,rspr:85,A:0,D:55,Su:40,Re:34,chorus:0,tempo:104},
+'Night bus':{glide:32,style:'ballad',A:3,D:60,Su:45,Re:55,cut:36,res:22,env:38,sub:55,trem:1,tpan:1,tdep:45,trate:30,loose:60,tempo:72,chorus:2},
+'Sunday keys':{style:'gospel',A:2,D:50,Su:55,Re:40,cut:58,env:25,res:10,chorus:1,rmix:30,trem:1,tdep:25,trate:30},
+'Broken radio':{style:'brokenarp',fuzz:1,drive:32,blend:70,tone:42,flev:50,A:0,D:30,Su:10,Re:30,sha:30,shr:4,rmix:42,rspr:80,chorus:3},
+'Glass runner':{sha:35,shr:4,style:'arp',rate:'1/16',A:0,D:36,Su:12,Re:44,cut:48,res:30,env:52,pulse:70,saw:20,chorus:3,rmix:36,tempo:112}};
+let S={...DEF},preset='Warm keys',USER={};
+
+/* ---------- audio engine ---------- */
+let X,E,live=[];const cutHz=v=>40*2**(v/100*8.6),tA=()=>.002+(S.A/100)**2.4*4,tD=()=>.03+(S.D/100)**2.2*5,tR=()=>.03+(S.Re/100)**2.2*6;
+const G=(v=1)=>{const g=X.createGain();g.gain.value=v;return g},BQ=(t,f,q=.7)=>{const b=X.createBiquadFilter();b.type=t;b.frequency.value=f;b.Q.value=q;return b};
+const chain=(...n)=>(n.reduce((a,b)=>(a.connect(b),b)),n[0]),osc=(t,f)=>{const o=X.createOscillator();o.type=t;o.frequency.value=f;o.start();return o};
+const sh=fn=>{const w=X.createWaveShaper(),c=new Float32Array(4097);for(let i=0;i<4097;i++)c[i]=fn(i/2048-1);w.curve=c;w.oversample='2x';return w};
+const to=(p,v,k=.02)=>p.setTargetAtTime(v,X.currentTime,k);
+function impulse(){ // spring echoes are repeated chirps: each bounce passes through more all-pass filters
+ const sr=X.sampleRate,T=.5+S.rdec/100*3.5,n=Math.floor(sr*T),b=X.createBuffer(2,n,sr),k=S.rspr/100;
+ for(let c=0;c<2;c++){const o=b.getChannelData(c),sp=new Float32Array(n);
+  for(const ms of c?[36.7,43.1]:[33.9,45.3]){let L=2600,e=new Float32Array(L);e[0]=1;const D=Math.floor(ms*sr/1000),g=10**(-3*ms/1000/T);let a=1;
+   for(let r=1;r*D<n&&r<40;r++){a*=g;if(r<9)for(let s=0;s<14;s++){const x=new Float32Array(L);for(let i=0;i<L;i++)x[i]=.62*e[i]+(i>2?e[i-3]-.62*x[i-3]:0);e=x}
+    for(let i=0;i<L&&r*D+i<n;i++)sp[r*D+i]+=e[i]*a*(r&1?1:-1)}}
+  let l1=0,l2=0,e1=0,e2=0;for(let i=0;i<n;i++){l1+=.42*(sp[i]-l1);l2+=.42*(l1-l2);e1+=l2*l2}
+  l1=l2=0;const nz=new Float32Array(n);for(let i=0;i<n;i++){const t=i/n;l1+=(.6-.45*t)*((R()*2-1)*Math.exp(-6.9*t)*Math.min(1,i/(.012*sr))-l1);nz[i]=l1;e2+=l1*l1}
+  const gs=Math.sqrt(k/(e1+1e-9)),gn=Math.sqrt((1.08-k)/(e2+1e-9));l1=l2=0;
+  for(let i=0;i<n;i++){l1+=.42*(sp[i]-l1);l2+=.42*(l1-l2);o[i]=l2*gs+nz[i]*gn}}
+ return b}
+function build(){
+ try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
+ X=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'});E={};
+ E.bus=G(.2);E.hp=BQ('highpass',30);E.lfo=osc('triangle',3);E.lp=G(0);E.lf=G(0);E.fm=G(1);E.sh=X.createConstantSource();E.sh.offset.value=0;E.sh.start();E.shg=G(0);E.sh.connect(E.shg);E.shg.connect(E.fm);E.lf.connect(E.fm);E.lfo.connect(E.lp);E.lfo.connect(E.lf);
+ E.bend=X.createConstantSource();E.bend.offset.value=0;E.bend.start();
+ const nb=X.createBuffer(1,X.sampleRate*2,X.sampleRate),nd=nb.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=R()*2-1;E.noise=X.createBufferSource();E.noise.buffer=nb;E.noise.loop=true;E.noise.start();
+ // fuzz: hard clip path with scooped tone, and a gated asymmetric path
+ E.fd=G(1);E.fo=G(0);E.drv=G(1);const post=G(1),pre=BQ('highpass',75),hard=sh(x=>{const a=Math.abs(x),s=Math.sign(x);return s*(a<.35?a:.35+.2*Math.tanh((a-.35)*5))*1.6});
+ const can=sh(x=>{const a=Math.abs(x);if(a<.012)return 0;const y=a-.012;return x>0?1-Math.exp(-5*y):-.62*(1-Math.exp(-11*y))});
+ E.tl=G(.5);E.th=G(.5);E.ga=G(.5);E.gb=G(.5);E.ct=BQ('lowpass',3000);
+ chain(E.bus,E.hp,E.fd,post);chain(E.hp,pre,E.drv);chain(E.drv,hard,BQ('lowpass',420),E.tl,E.ga);chain(hard,BQ('highpass',900),E.th,E.ga);chain(E.drv,can,BQ('highpass',45),E.ct,E.gb);
+ E.ga.connect(E.fo);E.gb.connect(E.fo);chain(E.fo,BQ('lowpass',7500),post);
+ // chorus: two short delays swept in opposite directions
+ E.cl=osc('triangle',.5);E.L=G();E.Rr=G();E.cw=[];for(const[s,o]of[[1,E.L],[-1,E.Rr]]){const d=X.createDelay(.05),g=G(0),w=G(0);d.delayTime.value=.0035;E.cl.connect(g);g.connect(d.delayTime);chain(post,d,BQ('lowpass',9000),w,o);post.connect(o);E.cw.push([d,g,w,s])}
+ // tremolo
+ E.tl0=osc('sine',5);const ts=BQ('lowpass',28,.5);E.tl0.connect(ts);E.t1=G(0);E.t2=G(0);ts.connect(E.t1);ts.connect(E.t2);E.t1.connect(E.L.gain);E.t2.connect(E.Rr.gain);
+ const m=X.createChannelMerger(2);E.L.connect(m,0,0);E.Rr.connect(m,0,1);
+ E.cv=X.createConvolver();E.cv.buffer=impulse();E.dry=G(1);E.wet=G(0);E.vol=G(.7);const lim=X.createDynamicsCompressor();lim.threshold.value=-9;lim.ratio.value=14;lim.knee.value=6;lim.attack.value=.002;lim.release.value=.16;
+ m.connect(E.dry);chain(m,BQ('highpass',160),E.cv,E.wet);E.dry.connect(E.vol);E.wet.connect(E.vol);E.an=X.createAnalyser();E.an.fftSize=2048;chain(E.vol,lim,G(.85),E.an);E.an.connect(X.destination);apply()}
+let irT;
+function apply(){if(!X)return;const s=S;
+ to(E.hp.frequency,20*2**(s.hpf/100*5.6));to(E.lfo.frequency,.1*2**(s.lrate/100*7.3));to(E.lp.gain,(s.lpitch/100)**1.6*80);to(E.lf.gain,s.lfilt*24);to(E.shg.gain,s.sha*26);
+ to(E.fd.gain,s.fuzz?0:1);to(E.fo.gain,s.fuzz?(s.flev/100)**1.3*.62:0);to(E.drv.gain,2*2**(s.drive/100*5.2));const b=s.blend/100;to(E.ga.gain,Math.cos(b*1.571));to(E.gb.gain,Math.sin(b*1.571)*.75);to(E.tl.gain,1.5*(1-s.tone/100)+.1);to(E.th.gain,1.3*s.tone/100+.05);to(E.ct.frequency,700*2**(s.tone/100*3.3));
+ const c=[[0,0,0],[.51,.00185,.8],[.86,.00185,.8],[7.5,.0003,.75]][s.chorus];to(E.cl.frequency,c[0]||.5);for(const[d,g,w,k]of E.cw){to(g.gain,c[1]*k);to(w.gain,c[2]);to(d.delayTime,s.chorus==3?.0035:.0036)}
+ const d=s.trem?s.tdep/100/2:0,dl=1-d;to(E.L.gain,dl);to(E.Rr.gain,dl);to(E.t1.gain,d);to(E.t2.gain,s.tpan?-d:d);E.tl0.type={Smooth:'sine',Ramp:'triangle',Chop:'square'}[s.tshape];to(E.tl0.frequency,tremHz());
+ const r=s.rev?(s.rmix/100):0;to(E.wet.gain,r*1.5);to(E.dry.gain,1-r*.35);to(E.vol.gain,(s.vol/100)**1.6*2.1);for(const v of live)tune(v)}
+const tremHz=()=>{const f=.5*2**(S.trate/100*4.6);if(!S.tsync)return f;const b=S.tempo/60;return b*[.25,.5,1,1.5,2,3,4,6].reduce((a,x)=>Math.abs(Math.log(x*b/f))<Math.abs(Math.log(a*b/f))?x:a)};
+const newIR=()=>{clearTimeout(irT);irT=setTimeout(()=>{if(X)E.cv.buffer=impulse()},220)};
+function tune(v){const s=S,p=1/v.f,w=.5+(s.width-50)/50*.45;to(v.s.gain,s.saw/100*.8);to(v.p.gain,s.pulse/100*.8);to(v.n.gain,-s.pulse/100*.8);to(v.dl.delayTime,p*w);to(v.pw.gain,p*s.pwm/100*Math.min(.42,.97-w));
+ to(v.sb.gain,s.sub/100*.7);to(v.nz.gain,s.noise/100*.5);to(v.fa.gain,s.fat/100*.75);to(v.o3.detune,3+s.det*.4);const c=Math.min(18000,cutHz(s.cut)*2**((v.m-60)/12*.45));for(const f of v.fl)to(f.frequency,c);v.fl[1].Q.setTargetAtTime(s.res/100*24-1,X.currentTime,.02);to(v.eg.gain,s.env*60*(.6+.5*v.vel))}
+function note(m,vel,t){t=Math.max(t,X.currentTime+.003);
+ let on=live.filter(v=>!v.dead);const cap=S.chord?16:S.mono?1:S.voices;while(on.length>=cap){const z=on.find(v=>v.rel!=null)||on[0];kill(z,t);on=on.filter(v=>v!==z)}
+ const f=440*2**((m-69)/12),v={m,f,vel,t0:t,A:tA(),D:tD(),Sv:S.Su/100,s:G(0),p:G(0),n:G(0),sb:G(0),nz:G(0),fa:G(S.fat/133),pw:G(0),eg:G(0),dl:X.createDelay(.06),fl:[BQ('lowpass',800,-5.3),BQ('lowpass',800,2)]};
+ v.o=X.createOscillator();v.o.type='sawtooth';v.o2=X.createOscillator();v.o2.type='square';v.o3=X.createOscillator();v.o3.type='sawtooth';{const gt=(S.glide/100)**2*1.5,src=PAT(S.style)?lastM:gl.length?gl.reduce((a,b)=>Math.abs(b-m)<Math.abs(a-m)?b:a):null,k=gt>.004&&src!=null?2**((src-m)/12):1;for(const[o,q]of[[v.o,f],[v.o2,f/2],[v.o3,f]]){o.frequency.value=q*k;if(k!=1){o.frequency.setValueAtTime(q*k,t);o.frequency.exponentialRampToValueAtTime(q,t+gt)}}lastM=m}v.o3.detune.value=3+S.det*.4;v.o3.connect(v.fa);v.o.detune.value=(R()-.5)*4;
+ v.o.connect(v.s);v.o.connect(v.p);v.o.connect(v.dl);v.dl.connect(v.n);v.o2.connect(v.sb);E.noise.connect(v.nz);E.lfo.connect(v.pw);v.pw.connect(v.dl.delayTime);
+ for(const g of[v.s,v.p,v.n,v.sb,v.nz,v.fa])g.connect(v.fl[0]);v.a=G(0);chain(v.fl[0],v.fl[1],v.a,E.bus);
+ for(const o of[v.o,v.o2,v.o3]){E.lp.connect(o.detune);E.bend.connect(o.detune)}
+ v.e=X.createConstantSource();v.e.offset.value=0;const ag=G(.25+.75*vel*vel);chain(v.e,ag);ag.connect(v.a.gain);v.e.connect(v.eg);for(const q of v.fl){v.eg.connect(q.detune);E.fm.connect(q.detune)}
+ // start values directly so the note does not fade in from zero
+ const s=S,p=1/f,w=.5+(s.width-50)/50*.45;v.s.gain.value=s.saw/125;v.p.gain.value=s.pulse/125;v.n.gain.value=-s.pulse/125;v.dl.delayTime.value=p*w;v.sb.gain.value=s.sub/143;v.nz.gain.value=s.noise/200;for(const q of v.fl)q.frequency.value=Math.min(18000,cutHz(s.cut)*2**((m-60)/12*.45));v.eg.gain.value=s.env*60*(.6+.5*vel);tune(v);
+ const P=v.e.offset;P.setValueAtTime(0,t);P.linearRampToValueAtTime(1,t+v.A);P.setTargetAtTime(v.Sv,t+v.A,v.D/3);
+ v.o.start(t);v.o2.start(t);v.o3.start(t);v.e.start(t);
+ v.o.onended=()=>{live=live.filter(q=>q!==v);for(const o of[v.o,v.o2,v.o3]){try{E.lp.disconnect(o.detune);E.bend.disconnect(o.detune)}catch{}}try{E.lfo.disconnect(v.pw);E.noise.disconnect(v.nz);for(const q of v.fl)E.fm.disconnect(q.detune)}catch{}v.a.disconnect()};
+ live.push(v);return v}
+const val=(v,t)=>{if(v.rel!=null&&t>=v.rel)return v.rv*Math.exp(-(t-v.rel)/v.rt);const x=t-v.t0;return x<=0?0:x<v.A?x/v.A:v.Sv+(1-v.Sv)*Math.exp(-(x-v.A)/(v.D/3))};
+function fade(v,t,tau){const y=val(v,t),P=v.e.offset,att=v.rel==null&&t-v.t0<v.A;P.cancelScheduledValues(t);att?P.linearRampToValueAtTime(y,t):P.setValueAtTime(y,t);P.setTargetAtTime(0,t,tau);v.rel=t;v.rv=y;v.rt=tau;const e=t+tau*7+.02;v.o.stop(e);v.o2.stop(e);v.o3.stop(e);v.e.stop(e)}
+const release=(v,t=X.currentTime)=>{if(v.rel==null)fade(v,Math.max(t,v.t0+.03,X.currentTime),tR()/3)},kill=(v,t)=>{v.dead=1;fade(v,Math.max(t-.012,X.currentTime,v.t0+.001),.004)};
+/* ---------- plug-in bridge: inside Logic the panel only shows state; the plug-in makes the sound ---------- */
+const JB=window.__JUCE__&&window.__JUCE__.postMessage?window.__JUCE__.backend:null,PLUG=!!JB,tx=(e,o)=>{try{JB&&JB.emitEvent(e,o)}catch{}};
+const INIT=PLUG?(()=>{try{const s=window.__JUCE__.initialisationData.state[0];return typeof s=='string'?JSON.parse(s):s}catch{return null}})():null;
+let sentS={},sentSty='',sentUI='',extW=0,hostBpm=0;
+function sync(){if(!PLUG)return;const d={};for(const k in S){const v=S[k];if(JSON.stringify(v)!==JSON.stringify(sentS[k])){d[k]=v;sentS[k]=v}}if(Object.keys(d).length)tx('set',d);
+ const st=JSON.stringify(ST());if(st!==sentSty){sentSty=st;tx('style',ST())}const u=JSON.stringify({MINE,USER,preset});if(u!==sentUI){sentUI=u;tx('ui',{MINE,USER,preset})}}
+/* ---------- chord brain ---------- */
+const names=()=>[5,10,3,8,1,0].includes((S.key+SC[S.scale][2])%12)?FL:SH,nm=m=>names()[((m%12)+12)%12];
+function spell(root,o,s11){const iv=((o%12)+12)%12,L='CDEFGAB',P=[0,2,4,5,7,9,11],rn=nm(root),d=[0,1,1,2,2,3,s11?3:4,4,5,5,6,6][iv],j=(L.indexOf(rn[0])+d)%7;let a=(root+iv-P[j]+144)%12;if(a>6)a-=12;return Math.abs(a)>1?nm(root+iv):L[j]+(a==1?'\u266f':a==-1?'\u266d':'')}
+const inScale=k=>SC[S.scale][1].includes((k-S.key+144)%12);
+const isColor=k=>S.chord&&!inScale(k)&&!ALLOW[S.scale][(k-S.key+144)%12];
+function chordOf(k,z){const pc=(k-S.key+144)%12,sc=SC[S.scale][1],i=sc.indexOf(pc);let q,b9=false;
+ if(i>=0){const iv=n=>(sc[(i+n)%7]-pc+12)%12;let th=iv(2),se=iv(6);if(S.scale=='minorV'&&i==4){th=4;se=10}q=th==3?(iv(4)==6?'dim':'min'):se==10?'dom':'maj';b9=iv(1)==1}else q=ALLOW[S.scale][pc]||'maj';
+ const[sfx,off]=(b9&&NO9[q][z+5])||V[q][z+5];let r=k;while(r>64)r-=12;while(r<43)r+=12;
+ const n=nm(r),name=sfx=='REL'?nm(r-3)+'m7':sfx.endsWith('/5')?n+sfx.slice(0,-1)+spell(r,off[0]):n+sfx,rt=sfx=='REL'?r-3:r;
+ return{name,r,rt,off,sp:m=>spell(rt,m-rt,sfx.includes('\u266f11')),borrowed:i<0,q}}
+const VOI=[[1,3],[2,3],[1,4],[2,4],[1,5],[2,5]];
+// which tones matter most when there are more chord tones than upper voices
+const pri=(i,s)=>i==3||i==4?0:i==10||i==11||(i==9&&s.has(6)&&!s.has(7)&&!s.has(10))||(i==6&&!s.has(7))?1:i==7?3:i==0?4:2;
+function voice(c,prev){const[nb,nu]=VOI[S.voice],sh=c.r-c.rt,m12=x=>((x%12)+12)%12,rel=[...new Set(c.off.map(o=>m12(o+sh)))],set=new Set(rel),bp=m12(c.off[0]+sh);
+ let b=c.r+c.off[0];while(b>=48)b-=12;while(b<36)b+=12;const bass=[b];if(nb==2)bass.push(b+(set.has((bp+7)%12)?7:12));
+ const pcs=rel.slice().sort((x,y)=>pri(x,set)-pri(y,set)).slice(0,nu),fill=[0,7,...rel.filter(i=>!pri(i,set)),...rel].filter(i=>set.has(i));let n=0;while(pcs.length<nu)pcs.push(fill[n++%fill.length]);
+ const floor=Math.max(bass[bass.length-1]+3,52),cnt={},placed=pcs.map(i=>{let p=c.rt+i;while(p<floor)p+=12;while(p-12>=floor)p-=12;p+=12*(cnt[i]||0);cnt[i]=(cnt[i]||0)+1;return p}).sort((x,y)=>x-y);
+ let best=placed,bc=1e9;
+ for(let k=-3;k<=3;k++){let a=placed.slice();for(let j=0;j<Math.abs(k);j++){a=k>0?[...a.slice(1),a[0]+12]:[a[a.length-1]-12,...a.slice(0,-1)];a.sort((x,y)=>x-y)}
+  if(a[0]<floor||a[a.length-1]>88||new Set(a).size<a.length)continue;const ctr=a.reduce((s,x)=>s+x,0)/a.length;
+  const cost=S.lead&&prev&&prev.length?a.reduce((s,x)=>s+Math.min(...prev.map(p=>Math.abs(p-x))),0)+Math.abs(ctr-64)*.3:Math.abs(ctr-63)+Math.abs(k)*.1;if(cost<bc){bc=cost;best=a}}
+ return{bass,upper:best,set}}
+const LAB={1:'\u266d9',2:'9',3:'\u266f9',4:'3',5:'11',7:'5',8:'\u266d13',10:'7',11:'maj7',0:'8va'};
+// a color key adds the nearest scale note that is not in the chord, avoiding half-step rubs
+function colorOf(m,c,base,set){const sp=SC[S.scale][1].map(x=>(x+S.key)%12),cp=new Set(base.map(x=>x%12));let best=null,bs=1e9;
+ for(const d of[1,-1,2,-2,3,-3,4,-4]){const p=m+d,pc=((p%12)+12)%12;if(!sp.includes(pc)||cp.has(pc))continue;const rub=[...cp].some(q=>{const x=(pc-q+12)%12;return x==1||x==11});const s=Math.abs(d)+(rub?2.5:0);if(s<bs){bs=s;best=p}}
+ if(best==null)return null;const bt=base[S.voice%2?1:0];while(best<=bt+2)best+=12;while(best>96)best-=12;
+ const iv=((best-c.rt)%12+12)%12,seventh=set.has(10)||set.has(11);return{p:best,lab:iv==9?(seventh?'13':'6'):iv==6?(set.has(7)?'\u266f11':'\u266d5'):LAB[iv]}}
+let wheel=0,zone=0,down=[],cur=null,held=new Map(),lastKey=null,vel=.7,colors=new Set(),lastUp=null,msgT;
+/* ---------- playing styles ---------- */
+const MAC0={swing:0,behind:0,rubato:0,ghost:0,grace:0,rnd:0,oct:0,drop:0,stut:0,scat:0,tape:0},ROWS='blmtcdua',DIRS=['Up','Down','Up/dn','Wander','Random'];
+const mk=o=>{const row=s=>Array.from({length:16},(_,i)=>(s||'')[i]=='x'?1:0),dig=(s,f,d)=>Array.from({length:16},(_,i)=>{const c=(s||'')[i];return c&&c!='.'?f(+c):d}),r=o.rows||{};
+ return{type:'pat',fam:o.fam,name:o.name,desc:o.desc||'',len:o.len||16,rate:o.rate||'1/16',gate:o.gate??.8,dir:o.dir||'Up',rows:Object.fromEntries([...ROWS].map(k=>[k,row(r[k])])),vel:dig(o.vel,x=>(x+1)/10,.8),prob:dig(o.prob,x=>x/9,1),rat:dig(o.rat,x=>clamp(x,1,4),1),...MAC0,...o.mac}};
+const hd=(name,mode,desc)=>({type:'hold',fam:'classic',name,mode,desc});
+const STYLES={
+block:hd('Block','block','All notes together, held while you hold the key.'),roll:hd('Roll','roll','A quick roll from the bass up, like a pianist easing in.'),strum:hd('Strum','strum','One guitar-style stroke per press. Harder is faster.'),
+groove:mk({fam:'classic',name:'Groove',desc:'Down and up strums in time.',len:8,rate:'1/8',gate:1.2,rows:{d:'x.x...x.',u:'...x.x.x'},vel:'9.76.696'}),
+pick:mk({fam:'classic',name:'Pick',desc:'Thumb bass with fingers on top.',len:8,rate:'1/8',gate:2.6,rows:{b:'x...x...',t:'x..x...x',m:'.xx..xx.'},vel:'9.......'}),
+ballad:mk({fam:'classic',name:'Ballad',desc:'Left-hand bass, soft answers on top.',len:8,rate:'1/8',gate:2.6,rows:{b:'x...x...',c:'..x..x..',t:'.......x'},vel:'9.7..5.4',prob:'.......5'}),
+arp:mk({fam:'classic',name:'Arp',desc:'One note at a time.',len:8,rate:'1/8',gate:.75,rows:{a:'xxxxxxxx'},vel:'97879787'}),
+gospel:mk({fam:'human',name:'Gospel',desc:'Pushed stabs, ghost notes and grace notes, sitting back.',gate:.9,rows:{b:'x.......x.......',c:'x..x..x.....x..x',t:'.....x.....x....'},vel:'9..6.47.8..47..8',mac:{swing:55,behind:25,ghost:45,grace:35,rubato:10}}),
+neosoul:mk({fam:'human',name:'Neo soul',desc:'Lazy, swung and late, with slides into the top note.',gate:1.6,rows:{b:'x.........x.....',c:'..x.....x.....x.',l:'.........x......',t:'......x.....x...'},vel:'9.7...6.858.6.7.',mac:{swing:62,behind:45,rubato:30,ghost:20,grace:50}}),
+bossa:mk({fam:'human',name:'Bossa',desc:'Alternating bass under a two-bar syncopated comp.',rate:'1/8',gate:.9,rows:{b:'x...x...x...x...',c:'x.x..x.x.x..x.x.'},vel:'8.6..7.6.7..7.6.',mac:{swing:10,behind:10,ghost:10,rubato:5}}),
+travis:mk({fam:'human',name:'Travis',desc:'Alternating thumb with pinches, like a folk guitarist.',len:8,rate:'1/8',gate:2.2,rows:{b:'x.x.x.x.',t:'x..x..x.',m:'.x...x..'},vel:'9.8.8.8.',mac:{behind:8,ghost:15,rubato:10}}),
+rubato:mk({fam:'human',name:'Rubato',desc:'Free, breathing time, like a solo pianist.',rate:'1/8',gate:3.5,rows:{b:'x.......x.......',c:'..x.......x.....',t:'....x..x.....x..',m:'......x.........'},vel:'9.6.7.568.6..7..',mac:{rubato:85,behind:20,grace:30}}),
+stutter:mk({fam:'glitch',name:'Stutter',desc:'Ratcheted chord bursts that catch and repeat.',gate:.5,rows:{b:'x.......x.......',c:'x.x.x...x.xx.x.x'},rat:'1.2.3...1.24.1.3',vel:'9.7.8...9.68.7.8',mac:{stut:45,drop:15,rnd:20}}),
+brokenarp:mk({fam:'glitch',name:'Broken arp',desc:'Random order, octave leaps and missing steps.',gate:.5,dir:'Random',rows:{a:'xxxxxxxxxxxxxxxx'},prob:'9999799979997999',vel:'9686968696869686',mac:{oct:45,drop:25,rnd:25,scat:10}}),
+tapewarp:mk({fam:'glitch',name:'Tape warp',desc:'Long chords that sag like a stopping tape.',rate:'1/8',gate:3.5,rows:{b:'x.......x.......',c:'x.......x.......',t:'....x.......x...'},mac:{tape:70,scat:15,rubato:20,drop:10}}),
+scatter:mk({fam:'glitch',name:'Scatter',desc:'Tiny grains of the chord thrown across octaves.',gate:.3,dir:'Wander',rows:{a:'x...x...x...x...'},mac:{scat:75,oct:50,drop:20}}),
+skip:mk({fam:'glitch',name:'Skip',desc:'A strum pattern that skips like a scratched CD.',gate:.6,rows:{d:'x..x..x...x..x..',u:'..x...x..x..x..x'},vel:'9.68.79.9.7.8.7.',mac:{stut:60,drop:35,rnd:40}})};
+const save=()=>{if(PLUG)return sync();try{localStorage.setItem('swerve2',JSON.stringify({S:{...S,style:S.style=='_edit'?EDIT?.from||'block':S.style},preset,USER,MINE}))}catch{}};
+let MINE={},EDIT=null,famView='classic',phq=[],phStep=-1;
+const look=k=>k=='_edit'&&EDIT?EDIT:STYLES[k]||MINE[k]||STYLES.block,PAT=k=>look(k).type=='pat',ST=()=>look(S.style);
+const FAMS={classic:'Classic',human:'Human',glitch:'Glitch',mine:'Mine'},famOf=k=>k=='_edit'?(EDIT?.from&&look(EDIT.from).fam)||'mine':look(k).fam;
+const inFam=f=>Object.entries({...STYLES,...MINE}).filter(([,v])=>v.fam==f).map(([k])=>k);
+/* ---------- playing ---------- */
+let gl=[],lastM=null,shT=0;const SHR=[4,2,1,.5,.25,.125],SHN=['1 bar','1/2','1/4','1/8','1/16','1/32'];let drift=0;const hum=()=>{const l=S.loose/100;drift=drift*.82+(R()-.5)*.022*l;return drift+(R()-.5)*.012*l},hv=(v,a=1)=>clamp(v*a*(1+(R()-.5)*.5*S.loose/100),.08,1);
+const span=v=>S.spread/100*.16*(1.35-.75*v)*(1+(R()-.5)*.5*S.loose/100);
+function offsets(n,style,v){if(style=='roll'||style=='strum'){const T=style=='roll'?S.spread/100*.3:span(v);return n.map((_,i)=>n.length<2?0:T*(i/(n.length-1))**.85+Math.max(0,hum()*.3))}return n.map(()=>Math.max(0,(R()-.3)*.022*S.loose/100))}
+function sound(ns,again){if(!X)return;const now=X.currentTime+.004,md=ST().mode,style=md||'block';
+ if(PAT(S.style)){for(const v of held.values())release(v);held.clear();if(!pat.on){pat.on=1;pat.n=0;pat.ac=0;pat.bc=0;pat.t=now+.02;tick()}return}
+ for(const[m,v]of[...held])if(again||!ns.includes(m)){release(v);held.delete(m)}
+ const add=ns.filter(m=>!held.has(m)),o=offsets(add,style,vel);add.forEach((m,i)=>held.set(m,note(m,hv(vel,i==0&&style!='block'?1.05:1),now+o[i])))}
+function silence(){for(const v of held.values())release(v);held.clear();pat.on=0;cur=null}
+function refresh(why){if(PLUG){show();return}if(cur)gl=cur.notes; // why: key, wheel, color or set
+ const k=down.length?down[down.length-1]:S.hold?lastKey:null;
+ if(!S.chord){if(k==null||(!down.length&&!S.hold)){silence();show();return}
+  const dn=[...new Set(down)],ns=down.length?(S.mono?[dn[dn.length-1]]:dn.slice(-S.voices)).sort((a,b)=>a-b):cur?.raw?cur.notes:[k];cur={name:ns.map(nm).join(' '),notes:ns,raw:1};sound(ns,0);show();return}
+ if(k==null){silence();show();return}
+ const c=chordOf(k,zone);let base,bass,upper,set;
+ if(why=='color'&&cur&&!cur.raw&&cur.k===k&&cur.z===zone){({base,bass,upper,set}=cur)}
+ else{const v=voice(c,S.lead?(cur?.upper||lastUp):null);bass=v.bass;upper=v.upper;set=v.set;base=[...bass,...upper];lastUp=upper}
+ const col=[...colors].map(m=>colorOf(m,c,base,set)).filter(Boolean),notes=[...new Set([...base,...col.map(x=>x.p)])].sort((a,b)=>a-b);
+ const same=cur&&cur.k===k;cur={...c,k,z:zone,base,bass,upper,set,col,notes};sound(notes,why=='key'&&(same||ST().mode=='strum'));show()}
+function flash(t){$('kmsg').textContent=t;clearTimeout(msgT);msgT=setTimeout(()=>{$('kmsg').textContent=keyCaption()},2200)}
+function press(m,v=.7){if(PLUG){tx('note',{m,v,on:1});return}if(S.chord&&isColor(m)){if(S.hold&&colors.has(m))colors.delete(m);else colors.add(m);if(!cur)flash('Hold a chord, then add color');refresh('color');return}
+ if(down.includes(m))return;vel=v;down.push(m);lastKey=m;refresh('key')}
+function lift(m){if(PLUG){tx('note',{m,on:0});return}if(colors.has(m)&&isColor(m)){if(!S.hold){colors.delete(m);refresh('color')}return}
+ if(!down.includes(m))return;const top=down[down.length-1]==m;down=down.filter(x=>x!=m);if(down.length&&!top&&S.chord)return;if(!down.length&&S.hold)return;refresh(down.length?'key':'set')}
+const pat={on:0,n:0,t:0,w:0,ac:0,bc:0};let lastEv=null;
+function hit(m,v,t,d){release(note(m,v,t),t+d)}
+function arpNote(st,c){const L=c.length,a=pat.ac++;let j;if(st.dir=='Up')j=a%L;else if(st.dir=='Down')j=L-1-a%L;else if(st.dir=='Wander'){pat.w=clamp(pat.w+(R()<.5?-1:1),0,L-1);j=pat.w}else if(st.dir=='Random')j=Math.floor(R()*L);else{const p=Math.max(1,2*L-2),x=a%p;j=x<L?x:p-x}return c[j]}
+function dive(t,dur){const b=E.bend.offset;b.cancelScheduledValues(t);b.setValueAtTime(0,t);b.linearRampToValueAtTime(-(300+R()*900),t+dur);b.setValueAtTime(0,t+dur+.005)}
+// one step of a pattern style: rows pick which notes, lanes set loudness, chance and repeats, macros add feel or glitches
+function step(n,t,d){const st=ST(),L=st.len,i=n%L,c=cur.notes,bs=cur.bass&&cur.bass.length?cur.bass:[c[0]],U=c.filter(x=>!bs.includes(x)).length?c.filter(x=>!bs.includes(x)):c,l=S.loose/100,now=X.currentTime+.003;
+ let tt=t+hum()+st.behind/100*.06+(i%2?st.swing/100*d*.5:0)+st.rubato/100*(.07*Math.sin(n/L*Math.PI)+(R()-.5)*.03);tt=Math.max(now,tt);phq.push([tt,i]);
+ if(st.tape&&i==L-2&&R()<st.tape/100*.6)dive(tt,2*d);
+ if(R()>st.prob[i]||R()<st.drop/100*.55){return}
+ if(st.stut&&lastEv&&R()<st.stut/100*.5){const k=2+Math.floor(R()*3);for(const[m,v]of lastEv)for(let r=0;r<k;r++)hit(m,v*(1-r*.15),tt+r*d/k,d/k*.7);return}
+ const ev=[],V=st.vel[i],g=st.gate*d*(1+(R()-.5)*.5*l),rw=st.rows,oc=m=>st.oct&&R()<st.oct/100*.5?clamp(m+(R()<.5?12:-12),36,96):m,add=(m,v,off=0,dur=g)=>ev.push([oc(m),v,off,dur]);
+ if(rw.b[i])add(bs[pat.bc++%bs.length],hv(vel,V*1.05),0,g*2);
+ if(rw.l[i])add(U[0],hv(vel,V));if(rw.m[i])add(U[Math.floor((U.length-1)/2)],hv(vel,V*.95));if(rw.t[i])add(U[U.length-1],hv(vel,V));
+ if(rw.c[i]){const T=S.spread/100*.04;U.forEach((m,k)=>add(m,hv(vel,V*.92),k*T*(.5+R())))}
+ if(rw.d[i]){const T=span(vel*V);c.forEach((m,k)=>add(m,hv(vel,V*(1-k*.04)),T*k/Math.max(1,c.length-1)))}
+ if(rw.u[i]){const a=c.slice(-Math.min(4,c.length)).reverse(),T=span(vel*V)*.7;a.forEach((m,k)=>add(m,hv(vel,V*.75*(1-k*.04)),T*k/Math.max(1,a.length-1)))}
+ if(rw.a[i])add(arpNote(st,c),hv(vel,V));
+ if(!ev.length){if(st.ghost&&R()<st.ghost/100*.6)add(U[Math.floor(R()*U.length)],clamp(vel*.28,.08,.35),0,d*.4)}
+ else if(st.grace&&(rw.t[i]||rw.c[i]||rw.d[i])&&R()<st.grace/100*.7)ev.push([U[U.length-1]-(R()<.5?1:2),hv(vel,V*.5),-.05,.06]);
+ if(st.scat&&R()<st.scat/100){const k=1+Math.floor(R()*3);for(let j=0;j<k;j++)ev.push([clamp(c[Math.floor(R()*c.length)]+12*Math.floor(R()*3-.5),36,96),hv(vel,.5),R()*d*.9,d*.15])}
+ let rt=st.rat[i];if(st.rnd&&R()<st.rnd/100*.5)rt=2+Math.floor(R()*3);
+ for(const[m,v,off,dur]of ev)for(let r=0;r<rt;r++)hit(m,v*(1-r*.12),Math.max(now,tt+off+r*d/rt),rt>1?Math.min(dur,d/rt*.8):dur);
+ if(ev.length)lastEv=ev.map(([m,v])=>[m,v])}
+function tick(){if(!X)return;if(S.sha){const n=X.currentTime;if(shT<n-.1)shT=n;while(shT<n+.08){E.sh.offset.setValueAtTime(R()*2-1,Math.max(n,shT));shT+=60/S.tempo*SHR[S.shr]}}if(!pat.on||!cur)return;const d=60/S.tempo*RATES[S.rate];if(pat.t<X.currentTime-.2)pat.t=X.currentTime+.01;while(pat.t<X.currentTime+.09){step(pat.n++,pat.t,d);pat.t+=d}}
+setInterval(tick,22);
+/* ---------- wheel ---------- */
+let grab=false,spring=0;
+function setWheel(v){v=clamp(v,-1,1);wheel=v;const x=v*5;if(Math.abs(x-zone)>.62||Math.round(x)==0&&Math.abs(x)<.3)setZone(Math.round(x));if(X)to(E.bend.offset,S.chord?0:v*200,.01);if(PLUG&&!extW)tx('set',{wheel:Math.round(v*1000)/1000});drawWheel()}
+function setZone(z){z=z||0;if(z===zone)return;zone=z;if(S.chord&&cur)refresh('wheel');else show()}
+function letGo(){grab=false;if(!S.latch)spring=1}
+function drawWheel(){let h='';for(let i=0;i<22;i++){const a=((i/22*6.283-wheel*1.15)%6.283+9.425)%6.283-3.1416,c=Math.cos(a);if(c<=.05)continue;h+=`<rect x="6" width="60" y="${132+126*Math.sin(a)-4*c}" height="${8*c}" rx="2" fill="#f3ead8" opacity="${.12+.5*c}"/>`}
+ h+=`<rect x="0" width="72" y="${132-120*Math.sin(wheel*1.4)-9}" height="18" rx="4" fill="#ff7a5c"/>`;$('ribs').innerHTML=h;$('wheel').setAttribute('aria-valuenow',Math.round(wheel*100));$('wheel').setAttribute('aria-valuetext',ZONES[zone][0])}
+{const w=$('wheel');let y0,v0;w.onpointerdown=e=>{w.setPointerCapture(e.pointerId);if(PLUG)tx('g',{k:'wheel',on:1});grab=true;spring=0;y0=e.clientY;v0=wheel;e.preventDefault()};w.onpointermove=e=>{if(grab)setWheel(v0-(e.clientY-y0)/(w.getBoundingClientRect().height*.44))};w.onpointerup=w.onpointercancel=()=>{if(grab){letGo();if(PLUG)tx('g',{k:'wheel',on:0})}};
+w.onkeydown=e=>{const d={ArrowUp:.2,ArrowDown:-.2}[e.key];if(d){e.preventDefault();e.stopPropagation();spring=0;setWheel(Math.round(wheel*5)/5+d)}}}
+/* ---------- panel ---------- */
+const pc=v=>Math.round(v)+'%',hz=f=>f<10?f.toFixed(1)+' Hz':f<1000?Math.round(f)+' Hz':(f/1000).toFixed(1)+' kHz',se=t=>t<1?Math.round(t*1000)+' ms':t.toFixed(1)+' s';
+const F={loose:['Feel','Feel, tight to loose',pc],spread:['Stroke','Strum and roll spread',pc],
+saw:['Saw','Saw level',pc],pulse:['Pulse','Pulse level',pc],width:['Width','Pulse width',v=>Math.round(50+(v-50)*.9)+'%',50],pwm:['PWM','Pulse width modulation',pc],sub:['Sub','Sub level',pc],noise:['Noise','Noise level',pc],
+hpf:['HPF','High-pass filter',v=>hz(20*2**(v/100*5.6))],cut:['Freq','Filter cutoff',v=>hz(cutHz(v))],res:['Res','Resonance',pc],env:['Env','Envelope to filter',pc],lfilt:['LFO','LFO to filter',pc],sha:['S/H','Sample and hold to filter',pc],
+A:['Attack','Attack',()=>se(tA())],D:['Decay','Decay',()=>se(tD())],Su:['Sus','Sustain',pc],Re:['Rel','Release',()=>se(tR())],lrate:['Rate','LFO rate',v=>hz(.1*2**(v/100*7.3))],lpitch:['Pitch','LFO to pitch',pc],shr:['Rate','Sample and hold rate',v=>SHN[v],0,5],
+det:['Detune','Second saw detune',pc],fat:['Fat','Second saw level',pc],glide:['Time','Glide time',v=>v?se((v/100)**2*1.5):'Off'],vol:['Vol','Volume',pc],
+drive:['Drive','Fuzz drive',pc],blend:['Blend','Fuzz blend, clip to can',pc],tone:['Tone','Fuzz tone',pc],flev:['Level','Fuzz level',pc],trate:['Rate','Tremolo rate',()=>hz(tremHz())],tdep:['Depth','Tremolo depth',pc],rmix:['Mix','Reverb mix',pc],rdec:['Length','Reverb length',v=>(.5+v/100*3.5).toFixed(1)+' s'],rspr:['Spring','Spring character',pc]};
+const LS={rate:['Step',Object.keys(RATES),['1/4','1/8','1/8 T','1/16']],
+chorus:['Mode',[0,1,2,3],['Off','I','II','I+II']],tshape:['Shape',['Smooth','Ramp','Chop']],scale:['Scale',Object.keys(SC),Object.values(SC).map(x=>x[0])],
+voice:['Bass + upper',[0,1,2,3,4,5],VOI.map(([b,u])=>`Bass ${b} + ${u}`)],winp:['Wheel input',['pitch','mod','off'],['Pitch wheel','Mod wheel','Off']]};
+const EF={swing:['Swing','Swing',pc],behind:['Late','Play behind the beat',v=>Math.round(v*.6)+' ms'],rubato:['Rubato','Rubato',pc],ghost:['Ghost','Ghost notes',pc],grace:['Grace','Grace notes',pc],rnd:['Repeat','Random repeats',pc],oct:['Octave','Octave jumps',pc],drop:['Drop','Dropouts',pc],stut:['Stutter','Stutter',pc],scat:['Grain','Scatter grains',pc],tape:['Tape','Tape stops',pc]};
+const fd=(i,h=112,e)=>{const[l,n,,a=0,b=100]=(e?EF:F)[i],t=h-26;return`<div class="fd" id="${e?'q':'p'}-${i}" data-i="${i}"${e?' data-e="1"':''} role="slider" tabindex="0" aria-orientation="vertical" aria-label="${n}" aria-valuemin="${a}" aria-valuemax="${b}" style="--t:${t}px;--M:${t/4}px;--m:${t/10}px"><div class="tk" style="height:${h}px"><i></i></div><b>${l}</b><output id="${e?'r':'o'}-${i}"></output></div>`},
+sl=(i,bare)=>`<div class="sel" id="s-${i}" data-s="${i}"><ul>${LS[i][1].map((v,k)=>`<li data-k="${k}"><i class="led"></i>${(LS[i][2]||LS[i][1])[k]}</li>`).join('')}</ul>${bare?'':`<button class="cap" aria-label="Next ${LS[i][0].toLowerCase()}"></button><span class="sl">${LS[i][0]}</span>`}</div>`,
+pd=(i,l,lamp=1)=>`<button class="pad" id="${i}"><i class="led"${lamp?'':' style="visibility:hidden"'}></i><span class="cap"></span>${l}</button>`,
+part=(g,h)=>`<div class="part" style="--g:${g}">${h}</div>`,
+md=(t,c,parts)=>{const g=Math.max(1.25,parts.reduce((a,x)=>a+x[0],0));return`<section class="mod" style="flex:${g} 1 0;--c:var(--${c})"><div class="bar"><h2>${t}</h2></div><div class="in">${parts.map(([g,h])=>part(g,h)).join('')}</div></section>`},
+F1=i=>[1,fd(i)],S1=i=>[1.6,sl(i)],P1=(...p)=>[1,`<div class="pc">${p.map(([i,l])=>pd(i,l)).join('')}</div>`],fs=x=>x.split(' ').map(F1);
+for(const i of['scale','voice','winp'])$('s-'+i).outerHTML=sl(i,1);
+$('wpads').innerHTML=pd('lead','Smooth')+pd('hold','Hold')+pd('mode','Latch')+pd('center','Center',0);
+$('play').innerHTML=`<div style="display:flex;flex-direction:column;align-items:center;gap:10px"><div class="sel" id="s-fam"><ul>${Object.entries(FAMS).map(([k,v])=>`<li data-f="${k}"><i class="led"></i>${v}</li>`).join('')}</ul></div>${pd('edit','Edit')}</div><div class="sel" id="s-sty"><ul style="min-height:131px;align-content:start"></ul><button class="cap" aria-label="Next style"></button><span class="sl">Style</span></div>`+sl('rate')+fd('loose',160)+fd('spread',160);
+$('edm').innerHTML=md('Human feel','hot',['swing','behind','rubato','ghost','grace'].map(i=>[1,fd(i,112,1)]))+md('Glitch','mus',['rnd','oct','drop','stut','scat','tape'].map(i=>[1,fd(i,112,1)]));
+$('syn').innerHTML=md('Oscillator','sea',fs('saw pulse width pwm sub noise'))+md('Filter','sea',fs('hpf cut res env lfilt sha'))+md('Envelope','sea',fs('A D Su Re'))+md('LFO','sea',fs('lrate lpitch'))+md('S/H','sea',fs('shr'))+md('Spread','sea',fs('det fat'))+md('Glide','sea',fs('glide'))+md('Chorus','sea',[S1('chorus')])+md('Out','sea',fs('vol'));
+$('fx').innerHTML=md('Fuzz','mus',[P1(['fuzz','On']),...fs('drive blend tone flev')])+md('Tremolo','mus',[P1(['trem','On'],['tsync','Sync'],['tpan','Pan']),...fs('trate tdep'),S1('tshape')])+md('Reverb','mus',[P1(['rev','On']),...fs('rmix rdec rspr')]);
+$('zones').innerHTML=[5,4,3,2,1,0,-1,-2,-3,-4,-5].map(z=>`<li data-z="${z}"><i class="led"></i>${ZONES[z][0]}</li>`).join('');
+let sc=1;const rng=i=>[F[i][3]??0,F[i][4]??100];
+const vals=()=>{const st=ST();for(const i in EF){const e=$('q-'+i);if(!e)continue;const v=st[i]??0,t=EF[i][2](v);e.style.setProperty('--v',v/100);e.setAttribute('aria-valuenow',v);e.setAttribute('aria-valuetext',t);$('r-'+i).textContent=t}for(const i in F){const e=$('p-'+i),[a,b]=rng(i),t=F[i][2](S[i]);e.style.setProperty('--v',(S[i]-a)/(b-a));e.setAttribute('aria-valuenow',S[i]);e.setAttribute('aria-valuetext',t);$('o-'+i).textContent=t}};
+function setF0(i,v){const[a,b]=rng(i);v=clamp(Math.round(v),a,b);if(v===S[i])return;S[i]=v;if(i=='rdec'||i=='rspr')newIR();apply();vals();save()}
+function setE(i,v){const st=ST();v=clamp(Math.round(v),0,100);if(v===st[i])return;st[i]=v;edDirty();vals()}
+for(const el of document.querySelectorAll('.fd')){const i=el.dataset.i,E1=el.dataset.e,c=el.querySelector('i'),tk=el.querySelector('.tk'),[a,b]=E1?[0,100]:rng(i),T=parseFloat(tk.style.height)-26,G=()=>E1?ST()[i]??0:S[i],setF=(i,v)=>E1?setE(i,v):setF0(i,v);let g=null,moved=0;
+ c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);if(PLUG&&!E1)tx('g',{k:i,on:1});g=[e.clientY,G()];moved=0;e.preventDefault();el.focus({preventScroll:true})};
+ c.onpointermove=e=>{if(!g)return;const d=(g[0]-e.clientY)/sc;if(Math.abs(d)>2)moved=1;setF(i,g[1]+d/T*(b-a)*(e.shiftKey?.2:1))};c.onpointerup=c.onpointercancel=()=>{if(g&&PLUG&&!E1)tx('g',{k:i,on:0});g=null};
+ tk.onclick=e=>{if(e.target==c||moved){moved=0;return}setF(i,a+(1-((e.clientY-tk.getBoundingClientRect().top)/sc-13)/T)*(b-a))};
+ el.ondblclick=()=>setF(i,E1?0:({...DEF,...PRE[preset],...USER[preset]})[i]);
+ el.onkeydown=e=>{const u=b-a>10?2:1,d={ArrowUp:u,ArrowRight:u,ArrowDown:-u,ArrowLeft:-u,PageUp:u*5,PageDown:-u*5}[e.key];if(d){e.preventDefault();e.stopPropagation();setF(i,G()+d)}}}
+const setF=setF0;
+function onSel(i){if(i=='rate'&&edOpen&&ST().type=='pat'){ST().rate=S.rate;edDirty()}if(i=='scale'){colors.clear();keys();if(cur&&S.chord)refresh('set')}if(i=='voice'&&cur&&S.chord)refresh('set');done()}
+document.addEventListener('click',e=>{const el=e.target.closest('.sel');if(!el||!LS[el.dataset.s])return;const i=el.dataset.s,O=LS[i][1],li=e.target.closest('li');if(li)S[i]=O[+li.dataset.k];else if(e.target.closest('.cap'))S[i]=O[(O.indexOf(S[i])+1)%O.length];else return;onSel(i)});
+$('zones').onclick=e=>{const z=e.target.closest('li')?.dataset.z;if(z==null)return;spring=0;if(!S.latch&&+z){S.latch=1;save()}setWheel(+z/5);setZone(+z);ui()};
+function restyle(f){const k=cur;for(const v of held.values())release(v);held.clear();pat.on=0;f();if(k&&(down.length||S.hold)){cur=null;refresh('set')}done()}
+function done(){apply();ui();save()}
+for(const i of['fuzz','trem','tsync','tpan','rev'])$(i).onclick=()=>{S[i]=S[i]?0:1;done()};
+$('lead').onclick=()=>{S.lead=S.lead?0:1;done()};const setChord=v=>{if(S.chord===v)return;S.chord=v;silence();down=[];colors.clear();keys();setWheel(wheel);done()};$('s-pm').onclick=e=>{const k=e.target.closest('li')?.dataset.k;if(k!=null)setChord(+k)};
+$('s-mp').onclick=e=>{const k=e.target.closest('li')?.dataset.k;if(k==null||S.chord)return;S.mono=+k;silence();down=[];done();show()};
+const vox=d=>{if(S.chord||S.mono)return;S.voices=clamp(S.voices+d,1,12);done();show()};$('vdn').onclick=()=>vox(-1);$('vup').onclick=()=>vox(1);
+const hold=()=>{S.hold=S.hold?0:1;if(!S.hold){colors.clear();if(!down.length)refresh('set');else refresh('color')}done()};$('hold').onclick=hold;
+$('mode').onclick=()=>{S.latch=S.latch?0:1;if(!S.latch)spring=1;done()};$('center').onclick=()=>{spring=0;setWheel(0)};
+const keyTo=k=>{S.key=(k+12)%12;colors.clear();keys();if(cur&&S.chord)refresh('set');done()};$('kdn').onclick=()=>keyTo(S.key-1);$('kup').onclick=()=>keyTo(S.key+1);
+$('od').onclick=()=>{S.oct=Math.max(-2,S.oct-1);keys();save()};$('ou').onclick=()=>{S.oct=Math.min(2,S.oct+1);keys();save()};
+const tempo=d=>{S.tempo=clamp(S.tempo+d,50,170);apply();ui();save()};$('tdn').onclick=()=>tempo(-2);$('tup').onclick=()=>tempo(2);
+$('size').onchange=e=>{if(PLUG){tx('resize',{s:+e.target.value});return}S.size=e.target.value;fit();save()};
+const KEEP=['latch','hold','oct','vol','lead','chord','mono','voices','key','scale','voice','winp','size','tempo'];
+function loadPreset(p){preset=p;const k={};for(const x of KEEP)k[x]=S[x];closeEd(1);restyle(()=>{S={...DEF,...PRE[p],...USER[p],...k};if(!STYLES[S.style]&&!MINE[S.style])S.style='block';if(PAT(S.style)&&!(PRE[p]||USER[p]||{}).rate)S.rate=look(S.style).rate});newIR();keys();if(cur&&S.chord)refresh('set')}
+const plist=()=>[...Object.keys(PRE),...Object.keys(USER)];
+$('preset').onchange=e=>loadPreset(e.target.value);
+$('pprev').onclick=()=>{const l=plist();loadPreset(l[(l.indexOf(preset)-1+l.length)%l.length])};$('pnext').onclick=()=>{const l=plist();loadPreset(l[(l.indexOf(preset)+1)%l.length])};
+$('psave').onclick=()=>{let n=1;while(USER['My sound '+n])n++;const o={};for(const x in DEF)if(!KEEP.includes(x))o[x]=S[x];USER['My sound '+n]=o;preset='My sound '+n;ui();save();flash('Saved as '+preset)};
+/* ---------- screen ---------- */
+const keyCaption=()=>S.chord?`Chords in ${nm(S.key)} ${SC[S.scale][0].toLowerCase()}, hatched keys add color`:`Single notes, ${S.mono?'mono':S.voices+'-voice poly'}`;
+function show(){const z=ZONES[zone],c=cur&&!cur.raw?cur:null;
+ $('wz').textContent=S.chord?`Wheel ${zone>0?'+':''}${zone}, ${z[0]}`:S.mono?'Notes, mono':`Notes, ${S.voices} voices`;
+ const n=c?c.name:cur?cur.name:S.chord?chordOf(lastKey??48+S.key,zone).name:'Notes';$('cname').textContent=n;$('cname').className=n.length>8?'s':n.length>5?'m':'';
+ $('cnotes').textContent=c?c.bass.map(c.sp).join(' ')+'  |  '+c.upper.map(c.sp).join(' '):'';
+ $('ccol').textContent=c&&c.col.length?'Color: '+c.col.map(x=>'+'+x.lab+' ('+c.sp(x.p)+')').join(', '):'';
+ $('cdesc').textContent=S.chord?(c?.borrowed?'Borrowed from outside the key. ':'')+z[1]+'.':'The wheel bends pitch.';
+ for(const li of $('zones').children)li.className=+li.dataset.z==zone&&S.chord?'on':'';$('zones').style.opacity=S.chord?1:.4;
+ for(const k of $('keys').children){const m=+k.dataset.m,col=isColor(m);k.classList.toggle('col',col);k.classList.toggle('act',col&&colors.has(m));k.classList.toggle('dn',down.includes(m));
+  let t='';if(!S.chord)t=k.classList.contains('wk')?nm(m):'';else if(col){const x=c&&colorOf(m,c,c.base,c.set);t=x?'+'+x.lab:'+'}else t=chordOf(m,0).name;if(k.textContent!==t)k.textContent=t;
+  k.title=col?'Color key: adds one note to the chord you are holding':''}}
+function keys(){const W=484,w0=[0,2,4,5,7,9,11],base=48+S.oct*12,cw=(W+2)/15;let h='',b='';
+ for(let i=0;i<15;i++){const m=base+Math.floor(i/7)*12+w0[i%7];h+=`<div class="wk" data-m="${m}"></div>`;if(![2,6].includes(i%7)&&i<14)b+=`<div class="bk" data-m="${m+1}" style="left:${(i+1)*cw-1-cw*.31}px;width:${cw*.62}px"></div>`}
+ $('keys').innerHTML=h+b;$('kmsg').textContent=keyCaption();show()}
+{const K=$('keys'),P=new Map(),at=e=>{const t=document.elementFromPoint(e.clientX,e.clientY)?.closest?.('#keys [data-m]');if(!t)return null;const r=t.getBoundingClientRect();return[+t.dataset.m,clamp(.35+.6*(e.clientY-r.top)/r.height,.3,1)]};
+K.onpointerdown=e=>{e.preventDefault();power();if(e.target.hasPointerCapture?.(e.pointerId))e.target.releasePointerCapture(e.pointerId);const a=at(e);if(a){P.set(e.pointerId,a[0]);press(...a)}};
+addEventListener('pointermove',e=>{if(!P.has(e.pointerId))return;const a=at(e),o=P.get(e.pointerId);if(a&&a[0]!=o&&!isColor(a[0])&&!isColor(o)){P.set(e.pointerId,a[0]);press(...a);lift(o)}});
+const up=e=>{if(P.has(e.pointerId)){const m=P.get(e.pointerId);P.delete(e.pointerId);lift(m)}};addEventListener('pointerup',up);addEventListener('pointercancel',up);
+addEventListener('blur',()=>{P.clear();if(!S.hold)colors.clear();if(down.length){down=[];refresh('set')}})}
+function power(){if(PLUG){$('power').hidden=true;return}if(!X)build();if(X.state!='running')X.resume();$('power').hidden=true;midi()}
+$('power').onclick=power;addEventListener('pointerup',()=>{if(X&&X.state!='running')X.resume()});document.addEventListener('visibilitychange',()=>{if(!document.hidden&&X&&X.state!='running')X.resume()});
+let mt;async function midi(){if(mt||!navigator.requestMIDIAccess)return;mt=1;try{const a=await navigator.requestMIDIAccess(),hook=()=>{let n=0;for(const i of a.inputs.values()){n++;i.onmidimessage=({data:[s,x,y]})=>{s&=240;if(s==144&&y)press(x,y/127);else if(s==128||s==144)lift(x);
+ else if((s==224&&S.winp=='pitch')||(s==176&&x==1&&S.winp=='mod')){const v=s==224?((y<<7|x)-8192)/8192:(y-64)/63;spring=0;grab=Math.abs(v)>.02;if(!S.latch||Math.abs(v)>=Math.abs(wheel)||v*wheel<-.02)setWheel(Math.abs(v)<.02?0:v)}
+ else if(s==176&&x==64){if((y>63)!=!!S.hold)hold()}}}if(n)flash('MIDI keyboard connected')};hook();a.onstatechange=hook}catch{}}
+function ui(){for(const li of $('s-pm').children)li.className=+li.dataset.k===S.chord?'on':'';for(const li of $('s-mp').children)li.className=+li.dataset.k===S.mono?'on':'';$('vox').textContent=S.mono?1:S.voices;$('nopt').style.opacity=S.chord?.4:1;$('vrow').style.opacity=$('vlab').style.opacity=S.mono&&!S.chord?.45:1;$('s-voice').classList.toggle('dim',!S.chord);if(!S.chord)$('kmsg').textContent=keyCaption();for(const i of['hold','lead','fuzz','trem','tsync','tpan','rev'])$(i).setAttribute('aria-pressed',!!S[i]);$('mode').setAttribute('aria-pressed',!!S.latch);
+ for(const i in LS)for(const li of $('s-'+i).querySelectorAll('li'))li.className=LS[i][1][+li.dataset.k]===S[i]?'on':'';
+ $('s-rate').classList.toggle('dim',!PAT(S.style));$('edit').setAttribute('aria-pressed',!!edOpen);famView=edOpen?famView:famOf(S.style);styList();
+ $('keyl').textContent=nm(S.key);$('tempo').textContent=hostBpm?Math.round(hostBpm):S.tempo;if(!PLUG)$('size').value=S.size;
+ $('preset').innerHTML=plist().map(p=>`<option>${p.replace(/[<&]/g,'')}</option>`).join('');$('preset').value=preset;vals()}
+function fit(){const W=innerWidth,H=innerHeight;if(PLUG){const s=Math.min(W/1440,H/886);sc=s;$('case').style.transform=`scale(${s})`;$('stage').style.width=1380*s+'px';$('stage').style.height=866*s+'px';$('stage').style.marginTop=20*s+'px';const z=[.5,.75,1,1.25].reduce((a,x)=>Math.abs(x-W/1440)<Math.abs(a-W/1440)?x:a);$('size').value=String(z);return}let s=S.size=='fit'?Math.min(W/1440,(H-20)/866):+S.size;if(S.size=='fit'&&s<.6)s=Math.min(1,(W-8)/1430);sc=s;
+ $('case').style.transform=`scale(${s})`;$('stage').style.width=1380*s+'px';$('stage').style.height=866*s+'px';$('stage').style.marginTop=20*s+'px'}
+addEventListener('resize',fit);
+/* ---------- style lists and editor ---------- */
+function styList(){const ks=inFam(famView),cs=S.style=='_edit'?EDIT.from:S.style;
+ $('s-sty').querySelector('ul').innerHTML=ks.length?ks.map(k=>`<li data-k="${k}" class="${k==cs?'on':''}"><i class="led"></i>${look(k).name.replace(/[<&]/g,'')}</li>`).join(''):'<li style="opacity:.7;cursor:default">Save one in Edit</li>';
+ for(const li of $('s-fam').querySelectorAll('li'))li.className=li.dataset.f==famView?'on':''}
+function pickStyle(k){closeEd(1);restyle(()=>{S.style=k;if(PAT(k))S.rate=look(k).rate})}
+$('s-fam').onclick=e=>{const f=e.target.closest('li')?.dataset.f;if(f){famView=f;styList()}};
+$('s-sty').onclick=e=>{const li=e.target.closest('li[data-k]');if(li)return pickStyle(li.dataset.k);if(e.target.closest('.cap')){const ks=inFam(famView);if(ks.length)pickStyle(ks[(ks.indexOf(S.style)+1)%ks.length])}};
+const clone=o=>JSON.parse(JSON.stringify(o)),GATES=[['Short',.35],['Medium',.8],['Long',1.6],['Hold',3.5]],RN={b:'Bass',l:'Low',m:'Mid',t:'Top',c:'Chord',d:'Down',u:'Up',a:'Arp'};
+let edOpen=0,dirty=0;
+function edDirty(){const st=ST();if(PLUG)sync();if(MINE[S.style])save();else if(S.style=='_edit'){dirty=1;$('edst').textContent='Changed: save it, or Close discards'}}
+function openEd(){const st=ST();if(MINE[S.style]){EDIT=null}else{EDIT={...clone(st.type=='pat'?st:mk({fam:'mine',name:'New style',rows:{b:'x.......x.......',c:'....x.......x...'}})),from:S.style};if(st.type!='pat')EDIT.name='New style';const k=S.style;restyle(()=>{S.style='_edit';S.rate=EDIT.rate})}
+ edOpen=1;dirty=0;$('case').classList.add('ed');$('ed').hidden=$('edm').hidden=false;$('syn').style.visibility=$('fx').style.visibility='hidden';drawEd();ui()}
+function closeEd(quiet){if(!edOpen)return;edOpen=0;$('case').classList.remove('ed');$('ed').hidden=$('edm').hidden=true;$('syn').style.visibility=$('fx').style.visibility='';
+ if(S.style=='_edit'){const f=EDIT.from;EDIT=null;S.style=f;if(!quiet)restyle(()=>{})}if(!quiet)ui()}
+$('edit').onclick=()=>edOpen?closeEd():openEd();$('edclose').onclick=()=>closeEd();
+$('edsave').onclick=()=>{const st=ST();let n=1;while(Object.values(MINE).some(x=>x.name=='My style '+n))n++;let k='mine'+Date.now().toString(36);const o=clone(st);delete o.from;o.fam='mine';o.name='My style '+n;MINE[k]=o;EDIT=null;S.style=k;famView='mine';dirty=0;save();drawEd();ui();flash('Saved as '+o.name)};
+$('eddel').onclick=()=>{if(!MINE[S.style])return;delete MINE[S.style];famView='mine';closeEd(1);restyle(()=>{S.style='block'});save();ui()};
+$('edin').oninput=e=>{const st=ST();st.name=e.target.value||'Untitled';save();styList()};
+function drawEd(){const st=ST(),L=st.len,own=!!MINE[S.style];let h='<span></span>';
+ for(let i=0;i<16;i++)h+=`<span class="sn${i%4?'':' bt'}" data-c="${i}">${i%4?i+1:i/4+1}</span>`;
+ for(const r of ROWS){h+=r=='a'?`<button class="rl cy" id="arpdir" title="Click to change direction">Arp ${st.dir.toLowerCase()}</button>`:`<span class="rl">${RN[r]}</span>`;for(let i=0;i<16;i++)h+=`<span class="cell${i%4?'':' b4'}${st.rows[r][i]?' on':''}${i>=L?' x':''}" data-r="${r}" data-i="${i}"></span>`}
+ for(const[ln,lab]of[['vel','Loudness'],['prob','Chance']]){h+=`<span class="rl">${lab}</span>`;for(let i=0;i<16;i++)h+=`<span class="cell lane-${ln[0]}${i>=L?' x':''}" data-l="${ln}" data-i="${i}"><s style="height:${Math.round(st[ln][i]*100)}%"></s></span>`}
+ h+=`<span class="rl">Repeats</span>`;for(let i=0;i<16;i++)h+=`<span class="cell rc${i>=L?' x':''}" data-x="${i}">${st.rat[i]>1?st.rat[i]:'\u00b7'}</span>`;
+ $('grid').innerHTML=h;$('edname').textContent=own?'':st.name+(S.style=='_edit'&&EDIT.from!='_edit'&&look(EDIT.from).type=='pat'?' (copy)':'');$('edin').hidden=!own;if(own)$('edin').value=st.name;$('eddel').hidden=!own;$('edsave').textContent=own?'Save as copy':'Save as new style';
+ $('edlen').innerHTML=[8,12,16].map(n=>`<li data-n="${n}" class="${n==L?'on':''}"><i class="led"></i>${n}</li>`).join('');
+ $('edgate').innerHTML=GATES.map(([n,v])=>`<li data-g="${v}" class="${Math.abs(v-st.gate)==Math.min(...GATES.map(x=>Math.abs(x[1]-st.gate)))?'on':''}"><i class="led"></i>${n}</li>`).join('');
+ $('edst').textContent=own?'Changes save as you go.':dirty?'Changed: save it, or Close discards':'Editing a copy: save to keep it';vals()}
+$('edlen').onclick=e=>{const n=e.target.closest('li')?.dataset.n;if(n){ST().len=+n;edDirty();drawEd()}};
+$('edgate').onclick=e=>{const g=e.target.closest('li')?.dataset.g;if(g){ST().gate=+g;edDirty();drawEd()}};
+{const G=$('grid');let pt=null;const at=e=>document.elementFromPoint(e.clientX,e.clientY)?.closest?.('#grid .cell');
+ const laneSet=(c,e)=>{const r=c.getBoundingClientRect(),v=clamp(1-(e.clientY-r.top)/r.height,.05,1),st=ST();st[c.dataset.l][+c.dataset.i]=Math.round(v*20)/20;c.firstChild.style.height=Math.round(v*100)+'%'};
+ G.onpointerdown=e=>{const c=e.target.closest('.cell');if(e.target.id=='arpdir'){const st=ST();st.dir=DIRS[(DIRS.indexOf(st.dir)+1)%DIRS.length];edDirty();drawEd();return}if(!c)return;e.preventDefault();power();const st=ST();
+  if(c.dataset.x!=null){const i=+c.dataset.x;st.rat[i]=st.rat[i]%4+1;c.textContent=st.rat[i]>1?st.rat[i]:'\u00b7';edDirty();return}
+  if(c.dataset.l){pt={l:c.dataset.l};laneSet(c,e);edDirty();return}
+  const r=c.dataset.r,i=+c.dataset.i,v=st.rows[r][i]?0:1;st.rows[r][i]=v;c.classList.toggle('on',!!v);pt={r,v};edDirty()};
+ addEventListener('pointermove',e=>{if(!pt)return;const c=at(e);if(!c)return;const st=ST();if(pt.l&&c.dataset.l==pt.l)laneSet(c,e);else if(pt.r&&c.dataset.r==pt.r){st.rows[pt.r][+c.dataset.i]=pt.v;c.classList.toggle('on',!!pt.v)}});
+ addEventListener('pointerup',()=>{if(pt){pt=null;edDirty()}})}
+/* computer keyboard */
+const QK='awsedftgyhujkolp',held2=new Set();addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey||e.target.tagName=='SELECT')return;const i=QK.indexOf(e.key.toLowerCase());if(i>=0&&e.key.length==1){if(e.repeat)return;power();held2.add(i);press(48+S.oct*12+i,.75)}
+ else if(e.key==' '&&e.target.tagName!='BUTTON'){e.preventDefault();hold()}else if(e.target.role!='slider'&&(e.key=='ArrowUp'||e.key=='ArrowDown')){e.preventDefault();spring=0;setWheel(Math.round(wheel*5)/5+(e.key=='ArrowUp'?.2:-.2))}});
+addEventListener('keyup',e=>{const i=QK.indexOf(e.key.toLowerCase());if(i>=0&&e.key.length==1&&held2.delete(i))lift(48+S.oct*12+i);else if(/Arrow(Up|Down)/.test(e.key)&&e.target.role!='slider'&&!S.latch)spring=1});
+function frame(){if(X&&phq.length){while(phq.length&&phq[0][0]<=X.currentTime)phStep=phq.shift()[1];if(phq.length>64)phq.splice(0,phq.length-64)}if(edOpen){const want=pat.on?phStep:-1;if(want!==frame.ph){frame.ph=want;for(const el of $('grid').querySelectorAll('.ph'))el.classList.remove('ph');if(want>=0)$('grid').querySelector(`.sn[data-c="${want}"]`)?.classList.add('ph')}}if(spring){const n=wheel*.72;if(Math.abs(n)<.02){spring=0;setWheel(0)}else setWheel(n)}requestAnimationFrame(frame)}
+function start(d){let o=d&&d.S?d:null;if(PLUG&&INIT){o=INIT;if(!o.S.style)o.S.style='roll'}else if(!o)try{o=JSON.parse(localStorage.getItem('swerve2'))}catch{}if(o?.S){S={...DEF,...o.S};if(!PLUG)S.hold=0;USER=o.USER||{};MINE=o.MINE||{};if(!STYLES[S.style]&&!MINE[S.style])S.style='block';if(PRE[o.preset]||USER[o.preset])preset=o.preset}else S={...DEF,...PRE[preset]};if(PLUG)plugStart(o);fit();ui();keys();extW=PLUG;setWheel(PLUG?(o?.S?.wheel||0):0);extW=0;show();frame();if(PLUG)sync()}
+function plugStart(o){document.documentElement.classList.add('plug');$('power').hidden=true;$('size').innerHTML='<option value="0.5">50%</option><option value="0.75">75%</option><option value="1">100%</option><option value="1.25">125%</option>';$('tlab').textContent='Tempo';
+ if(o&&o.S)for(const k in o.S)sentS[k]=o.S[k];if(o&&o.styleObj)sentSty=JSON.stringify(o.styleObj);
+ JB.addEventListener('disp',d=>{extW=1;if(!grab&&!spring&&Math.abs(d.w-wheel)>.001){wheel=d.w;drawWheel()}zone=d.z;extW=0;
+  down=d.down;colors.clear();for(const m of d.col)colors.add(m);lastKey=d.lk;pat.on=d.po;phStep=d.st;
+  if(d.k<0)cur=null;else if(d.raw)cur={name:d.notes.map(nm).join(' '),notes:d.notes,raw:1};
+  else{const c=chordOf(d.k,d.z),base=[...d.bass,...d.upper],set=voice(c,null).set;cur={...c,k:d.k,z:d.z,bass:d.bass,upper:d.upper,base,set,notes:d.notes,col:d.col.map(m=>colorOf(m,c,base,set)).filter(Boolean)}}
+  $('tdn').hidden=$('tup').hidden=!!d.host;hostBpm=d.host?d.bpm:0;if(d.host)$('tempo').textContent=Math.round(d.bpm);show()});
+ JB.addEventListener('params',o=>{let kk=0;for(const k in o){if(k=='wheel')continue;S[k]=o[k];sentS[k]=o[k];if(k=='key'||k=='scale'||k=='chord')kk=1}if(kk)keys();ui();show()})}
+const H=window.claude?.hot;H?.snapshot?.(()=>({S:{...S,style:S.style=='_edit'?EDIT?.from||'block':S.style},preset,USER,MINE}));H?.ready?H.ready(start):start(H?.data??{});
+window.swerve={get ST(){return ST()},openEd,closeEd,pickStyle,get MINE(){return MINE},get S(){return S},press,lift,setWheel,chordOf,voice,colorOf,isColor,setF,get live(){return live},get E(){return E},get X(){return X},get cur(){return cur},get zone(){return zone},colors};
+}
+</script>
+</body>
+</html>
